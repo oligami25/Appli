@@ -1018,11 +1018,9 @@ var ACT={
   prQuit:function(){if(P&&P.stage!=='end'&&!confirm('Quitter la séance ? Ce qui est fait ne sera pas enregistré.'))return;progClear();P=null;view='prog';render();},
   ptSel:function(el){ptActive(el.getAttribute('data-k'));},
   ptWatch:function(){var btn=$('pt-go'),clk=$('pt-clock');
-    if(PT.w){var sec=Math.round((Date.now()-PT.w.t0)/1000);clearInterval(PT.w.iv);PT.w=null;$('pt-'+PT.act).value=mmss(sec);btn.textContent='▶ Chrono';
+    if(PT.w){var sec=Math.round((Date.now()-PT.w.t0)/1000);clearInterval(PT.w.iv);PT.w=null;$('pt-'+PT.act).value=mmss(sec);ptStore(PT.act,sec);btn.textContent='▶ Chrono';
       var j=-1;PTEST.forEach(function(m,x){if(m[0]===PT.act)j=x;});if(j<PTEST.length-1)ptActive(PTEST[j+1][0]);return;}
     var t0=Date.now();clk.textContent='0:00';PT.w={t0:t0,iv:setInterval(function(){clk.textContent=mmss((Date.now()-t0)/1000);},250)};btn.textContent='■ Stop';},
-  ptSave:function(){var i=progInfo(),v={},any=false;PTEST.forEach(function(m){var x=parseMs($('pt-'+m[0]).value);if(x!==null){v[m[0]]=x;any=true;}});if(!any){toast('Saisis au moins une valeur');return;}
-    if(PT.w){clearInterval(PT.w.iv);PT.w=null;}var old=progTestOf(i,PT.week);if(old)delEntry(old.id);addEntry({type:'progtest',t:Date.now(),sid:i.sid,week:PT.week,v:v});view='prog';render();toast('Test enregistré');},
   nav:function(el){view=el.getAttribute('data-v');if(view==='journal')curDay=today();render();window.scrollTo(0,0);},
   day:function(el){curDay=shiftDay(curDay,+el.getAttribute('data-n'));render();},
   today:function(){curDay=today();render();},
@@ -1163,6 +1161,7 @@ function onInp(e){
   a=t.getAttribute('data-qty');
   if(a!==null&&F&&F.items){F.items[+a].qty=t.value;return;}
   if(t.id==='pk-in'){renderSugg();return;}
+  if(e.type==='change'&&t.id&&t.id.indexOf('pt-')===0&&PT&&view==='progtest'){var kk=t.id.slice(3),vv=parseMs(t.value);t.value=vv==null?'':mmss(vv);ptStore(kk,vv);return;}
   if(e.type==='change'){
     a=t.getAttribute('data-set');
     if(a){setSet(a,t.type==='checkbox'?t.checked:t.value);save();renderNav();return;}
@@ -1208,8 +1207,8 @@ function progDone(i,w,s){return find(DB.entries,function(e){return e.type==='pro
 function progTestOf(i,w){return find(DB.entries,function(e){return e.type==='progtest'&&e.sid===i.sid&&e.week===w;});}
 function progTestDue(i){
   var t=today(),k;
-  if(!progTestOf(i,0)&&i.week===0)return 0;
-  for(k=1;k<PTW.length;k++){var w=PTW[k];if(!progTestOf(i,w)&&t>=shiftDay(progWeekStart(i,w),6))return w;}
+  if(!progTestFull(i,0)&&i.week===0)return 0;
+  for(k=1;k<PTW.length;k++){var w=PTW[k];if(!progTestFull(i,w)&&t>=shiftDay(progWeekStart(i,w),6))return w;}
   return null;
 }
 function progNextText(){
@@ -1244,7 +1243,7 @@ function renderProg(){
   if(!i){return h+'<button class="btn wide" data-act="progStart">Démarrer le programme</button>';}
   h+='<p class="mini">Début des séances : lundi '+dayLabel(i.w1)+(i.week===0?' · test de départ à faire':'')+'</p>';
   var t0=progTestOf(i,0);
-  h+='<div class="pgw"><b style="flex:1">Test de départ (S0)</b>'+(t0?'<span class="pgb d">✓</span>':(i.week===0?'<button class="pgb" style="width:auto;padding:0 10px" data-act="progTest" data-w="0">Test</button>':'<span class="pgb f">–</span>'))+'</div>';
+  h+='<div class="pgw"><b style="flex:1">Test de départ (S0)</b>'+'<button class="pgb'+(progTestFull(i,0)?' d':'')+'" style="width:auto;padding:0 10px" data-act="progTest" data-w="0">'+(progTestFull(i,0)?'✓ ':'')+'Test'+(t0&&!progTestFull(i,0)?' '+ptCount(t0)+'/6':'')+'</button>'+'</div>';
   PPH.forEach(function(p){
     h+='<div class="pgph"><b>S'+p.from+'-'+p.to+' · '+p.n+'</b> · '+p.st+' × '+p.min+'-'+p.max+' s · repos 60 s · '+p.rpe+'</div>';
     for(var w=p.from;w<=p.to;w++){
@@ -1254,7 +1253,7 @@ function renderProg(){
         var dn=progDone(i,w,s),ok=w<=i.week;
         h+='<button class="pgb'+(dn?' d':'')+(ok?'':' f')+'"'+(ok?' data-act="progGo" data-s="'+s+'" data-w="'+w+'"':'')+'>'+(dn?'✓':s)+'</button>';
       });
-      if(PTW.indexOf(w)>=0&&w>0){var td=progTestOf(i,w);h+='<button class="pgb" style="width:auto;padding:0 8px;margin-left:6px'+(td?';background:#4f6b52;color:#fff':'')+'"'+((t=today())>=shiftDay(ws,6)?' data-act="progTest" data-w="'+w+'"':' disabled')+'>'+(td?'✓ ':'')+'Test</button>';}
+      if(PTW.indexOf(w)>=0&&w>0){var td=progTestOf(i,w);var tf=progTestFull(i,w);h+='<button class="pgb'+(tf?' d':'')+'" style="width:auto;padding:0 8px;margin-left:6px"'+((t=today())>=shiftDay(ws,6)?' data-act="progTest" data-w="'+w+'"':' disabled')+'>'+(tf?'✓ ':'')+'Test'+(td&&!tf?' '+ptCount(td)+'/6':'')+'</button>';}
       h+='</div>';
     }
   });
@@ -1332,12 +1331,17 @@ function readLoad(){var el=$('pr-load');if(el&&P){P.loads[P.steps[P.n].k]=trim(e
 function mmss(v){if(v==null||v==='')return '';v=Math.round(v);return Math.floor(v/60)+':'+pad(v%60);}
 function parseMs(x){x=trim(String(x||''));if(!x)return null;var m=x.match(/^(\d+)\s*[:.mM'h]\s*(\d{0,2})/);if(m)return (+m[1])*60+(+m[2]||0);m=x.match(/^\d+$/);return m?+x:null;}
 function ptActive(k){PT.act=k;PTEST.forEach(function(m){var r=$('ptr-'+m[0]);if(r)r.className='ptr'+(m[0]===k?' on':'');});}
+function ptCount(e){return PTEST.filter(function(m){return e.v[m[0]]!=null;}).length;}
+function progTestFull(i,w){var e=progTestOf(i,w);return !!e&&PTEST.every(function(m){return e.v[m[0]]!=null;});}
+function ptStore(k,val){var i=progInfo(),e=progTestOf(i,PT.week);
+  if(!e){if(val==null)return;e={type:'progtest',t:Date.now(),sid:i.sid,week:PT.week,v:{}};e.v[k]=val;addEntry(e);return;}
+  if(val==null)delete e.v[k];else e.v[k]=val;e.t=Date.now();save();}
 function renderProgTest(){
   var i=progInfo(),w=PT.week,e=progTestOf(i,w),h='<h2>Test S'+w+'</h2><p class="muted small">Touche une ligne, lance le chrono, arrête-le : le temps s’y inscrit. Tu peux aussi taper (ex. 1:05 ou 65).</p>';
   if(!PT.act)PT.act=PTEST[0][0];
   h+='<div class="card" style="text-align:center;padding:8px"><div class="pgt" id="pt-clock" style="font-size:44px">0:00</div><button class="btn wide" id="pt-go" data-act="ptWatch">▶ Chrono</button></div>';
   PTEST.forEach(function(m){h+='<div class="ptr'+(m[0]===PT.act?' on':'')+'" id="ptr-'+m[0]+'" data-act="ptSel" data-k="'+m[0]+'"><label style="flex:1">'+m[1]+'</label><input type="text" inputmode="numeric" id="pt-'+m[0]+'" class="num" placeholder="0:00" value="'+(e&&e.v[m[0]]!=null?mmss(e.v[m[0]]):'')+'" style="width:72px;text-align:center"></div>';});
-  return h+saveBtn('ptSave');
+  return h;
 }
 
 /* ---------- installation hors ligne ---------- */
