@@ -564,6 +564,7 @@ function openPlus(){
   if(st.length)b.push(['state','◐ '+st.map(function(s){return s[1];}).join(', ')]);
   if(mod('repas'))b.push(['meal','🍽 Repas']);
   if(mod('symptomes'))b.push(['symptom','⚡ Symptôme']);
+  if(mod('habitudes'))b.push(['habnew','✓ Habitude (nouvelle)']);
   if(mod('evenements'))b.push(['event','📌 Événement']);
   if(mod('perso')&&activeFields().length)b.push(['custom','✎ Champs perso']);
   if(!b.length){modal('<h3>Ajouter</h3><p class="muted">Tous les modules sont désactivés. Active-les dans Réglages.</p>');return;}
@@ -1086,7 +1087,7 @@ var ACT={
   entry:function(el){openEntry(el.getAttribute('data-id'));},
   delEntry:function(el){if(confirm('Supprimer cette saisie ?')){delEntry(el.getAttribute('data-id'));closeModal(true);render();}},
   plus:function(){openPlus();},
-  form:function(el){openForm(el.getAttribute('data-f'));},
+  form:function(el){var f=el.getAttribute('data-f');if(f==='habnew'){habForm(null);return;}openForm(f);},
   close:function(){closeModal(false);},
   saveSleep:function(){
     var re=/^\d{1,2}:\d{2}/,wk=$('f-wk').value,bd=$('f-bed').value,on=$('f-on').value,w=parseInt($('f-w').value,10),D=864e5;
