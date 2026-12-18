@@ -156,6 +156,11 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 .fr-p{height:6px;background:#34453a;border-radius:3px;margin:0 10% 30px;overflow:hidden}
 #fr-bar{height:6px;background:#9fc19a;width:0}
 #focusrun .btn2{background:transparent;color:#c9d8c5;border-color:#55705b}
+#focusrun.med{background:#000;color:#3a3a3a;padding-top:30%}
+#focusrun.med .fr-t{color:#3a3a3a;font-size:44px}
+.medth{font-size:96px;color:#2e2e2e;margin-top:20px;line-height:1}
+.medl{color:#2a2a2a;font-size:14px}
+.medx{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:22px;border:1px solid #2a2a2a;background:#000;color:#4a4a4a;font-size:20px}
 #focusrun .muted{color:#9fb19c}
 
 .quote{font-style:italic;color:#6b655c;text-align:center;margin:2px 10px 12px}
@@ -395,7 +400,7 @@ function icon(e){
   if(e.type==='sleep')return '🌙';if(e.type==='state')return '◐';if(e.type==='prog'||e.type==='progtest'||e.type==='progstart')return '💪';
   if(e.type==='meal')return e.mode==='sens'?'👃':(e.mode==='cru'?'🥕':'🍲');
   if(e.type==='symptom')return '⚡';if(e.type==='event')return '📌';if(e.type==='custom')return '✎';
-  if(e.type==='focus')return e.mode==='chrono'?'⏱':(e.ok?(DB.settings.focus.garden?e.plant:'✓'):'🥀');return '•';
+  if(e.type==='focus')return e.mode==='minimum'?'🧘':e.mode==='chrono'?'⏱':(e.ok?(DB.settings.focus.garden?e.plant:'✓'):'🥀');return '•';
 }
 function summary(e){
   var p=[];
@@ -408,6 +413,7 @@ function summary(e){
   if(e.type==='symptom')return 'Symptôme : '+esc(e.tags.join(', '))+(e.intensity!=null?' ('+e.intensity+'/10)':'');
   if(e.type==='event')return 'Événement : '+esc(e.tags.join(', '));
   if(e.type==='custom'){var f=byId(DB.fields,e.fieldId);return esc(f?f.name:'?')+' : '+(f&&f.kind==='bool'?(e.val?'oui':'non'):e.val);}
+  if(e.type==='focus'&&e.mode==='minimum')return fmtClock(e.durS!=null?e.durS:e.dur*60)+' · '+(e.th||0)+' pensée'+((e.th||0)>1?'s':'')+(e.ok?' · validée':' · sous le minimum')+(e.activity?' — '+esc(e.activity):'');
   if(e.type==='focus')return (e.ok?'':'Interrompue · ')+fmtDur(e.dur)+(e.activity?' — '+esc(e.activity):'');
   if(e.type==='prog')return 'Séance '+e.sess+' · S'+e.week+' : '+e.log.length+' maintiens';
   if(e.type==='progtest')return 'Test du programme · S'+e.week;
@@ -417,7 +423,7 @@ function summary(e){
 function habitList(hid,day){return DB.entries.filter(function(e){return e.type==='habit'&&e.habitId===hid&&dayKey(e.t)===day;}).sort(function(a,b){return a.t-b.t;});}
 function habChip(x){
   var m=habitMode(x),c=habitList(x.id,curDay).length,st=streak(x.id),ct=m==='coche'&&x.qty>0,done=c>0;
-  var pre=m==='coche'?'':(m==='chrono'?'⏱ ':'⏳ ');
+  var pre=m==='coche'?'':(m==='chrono'?'⏱ ':(m==='minimum'?'🧘 ':'⏳ '));
   return '<button class="chip'+(done?' on':'')+'" data-act="habit" data-id="'+x.id+'"'+(ct?' data-lp="1"':'')+'>'+(done&&!ct?'✓ ':'')+pre+esc(x.name)+(ct?' ×'+x.qty:'')+(ct&&c?' <b>'+c+'</b>':'')+(x.ch?' <small>'+chLabel(chInfo(x))+'</small>':(st.cur?' <small>'+st.cur+' j</small>':''))+(st.risk&&!done&&DB.settings.streakMark&&curDay===today()?' <span class="risk">●</span>':'')+'</button>';
 }
 function hmSel(id,v,attr){
@@ -756,18 +762,18 @@ try{RUN=JSON.parse(localStorage.getItem(LSRUN)||'null');}catch(e){RUN=null;}
 function plantFor(t){var h=new Date(t).getHours();return h<11?'🌿':(h<17?'🌳':'🌸');}
 function habForm(x){
   F={type:'habit',id:x?x.id:null,mode:x?habitMode(x):'coche'};
-  var modes=[['coche','✓ À cocher','Une simple coche, ex. : 20 pompes'],['minuterie','⏳ Minuterie','Cochée seulement quand le temps est écoulé'],['chrono','⏱ Chrono libre','Le temps monte, tu arrêtes quand tu veux']];
+  var modes=[['coche','✓ À cocher','Une simple coche, ex. : 20 pompes'],['minuterie','⏳ Minuterie','Cochée seulement quand le temps est écoulé'],['chrono','⏱ Chrono libre','Le temps monte, tu arrêtes quand tu veux'],['minimum','🧘 Minimum','Validée après un temps minimum, le chrono continue ; touche l’écran pour compter les pensées']];
   modal('<h3>'+(x?'Habitude':'Nouvelle habitude')+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Comment la valider ?</p>'+
     modes.map(function(m){return '<button class="big'+(F.mode===m[0]?' on':'')+'" data-act="habMode" data-m="'+m[0]+'">'+m[1]+'<br><small class="muted">'+m[2]+'</small></button>';}).join('')+
     '<div class="row" id="he-qtyrow" style="display:'+(F.mode==='coche'?'block':'none')+'"><span>Compteur ×</span> <input type="number" id="he-qty" class="num" min="1" placeholder="—" value="'+(x&&x.qty||'')+'"><br><small class="muted">Quantité par touche (ex. 10 pompes). Vide = simple coche.</small></div>'+
     '<div class="row"><span>Défi</span> <select id="he-ch"><option value="0">Aucun</option>'+[[7,'1 semaine, sans trou'],[30,'1 mois, avec marge'],[365,'1 an, avec marge']].map(function(o){return '<option value="'+o[0]+'"'+(x&&x.ch&&x.ch.len===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br><small class="muted">Le défi commence aujourd’hui. Marge : un jour manqué toléré, jamais deux de suite.</small></div>'+
-    '<div class="row" id="he-minrow" style="display:'+(F.mode==='minuterie'?'block':'none')+'"><span>Durée</span> <input type="number" id="he-min" class="num" min="1" value="'+(x&&x.min||10)+'"> min</div>'+saveBtn('habSave')+
+    '<div class="row" id="he-minrow" style="display:'+(F.mode==='minuterie'||F.mode==='minimum'?'block':'none')+'"><span>Durée</span> <input type="number" id="he-min" class="num" min="1" value="'+(x&&x.min||10)+'"> min</div>'+saveBtn('habSave')+
     (x?'<button class="btn2 wide danger" data-act="habDel" data-id="'+x.id+'">Retirer cette habitude</button>':''));
 }
 function habitMode(h){return h&&h.mode?h.mode:'coche';}
-function habitDesc(h){var m=habitMode(h);return m==='minuterie'?'minuterie '+(h.min||10)+' min':(m==='chrono'?'chrono libre':(h.qty>0?'compteur ×'+h.qty:'à cocher'));}
+function habitDesc(h){var m=habitMode(h);return m==='minimum'?'minimum '+(h.min||10)+' min':m==='minuterie'?'minuterie '+(h.min||10)+' min':(m==='chrono'?'chrono libre':(h.qty>0?'compteur ×'+h.qty:'à cocher'));}
 function weekStart(k){var d=parseDay(k);d.setDate(d.getDate()-((d.getDay()+6)%7));return dayKey(d.getTime());}
-function habitTime(hid,from){var m=0;DB.entries.forEach(function(e){if(e.type==='focus'&&e.ok&&e.habitId===hid&&e.t>=from)m+=e.dur;});return m;}
+function habitTime(hid,from){var m=0;DB.entries.forEach(function(e){if(e.type==='focus'&&(e.ok||e.mode==='minimum')&&e.habitId===hid&&e.t>=from)m+=e.dur;});return m;}
 function fmtDur(m){return m<60?m+' min':fmtMin(m);}
 function activeQuote(){var q=DB.quotes||[];if(!DB.settings.showQuotes||!q.length)return null;return q[Math.floor(parseDay(today()).getTime()/864e5)%q.length];}
 function habitCard(x,wkFrom,moFrom){
@@ -785,7 +791,7 @@ function habitCard(x,wkFrom,moFrom){
   if(m==='coche'&&x.qty>0){var cc=habitList(x.id,today()).length,wc=DB.entries.filter(function(e){return e.type==='habit'&&e.habitId===x.id&&e.t>=wkFrom;}).length;
     s+='<div class="mini">Aujourd’hui : '+cc+' × '+x.qty+' = '+(cc*x.qty)+' · cette semaine : '+wc+' × '+x.qty+' = '+(wc*x.qty)+'</div><button class="btn sm" data-act="habit" data-id="'+x.id+'" data-day="today" data-lp="1">＋ ×'+x.qty+'</button> <button class="btn2 sm" data-act="habMinus" data-id="'+x.id+'" data-day="today">− 1</button>';}
   else if(m==='coche')s+='<button class="'+(done?'btn':'btn2')+' sm" data-act="habit" data-id="'+x.id+'" data-day="today">'+(done?'✓ Fait aujourd’hui':'Fait aujourd’hui')+'</button>';
-  else s+=(done?'<span class="mini">✓ Validé aujourd’hui </span> ':'')+'<button class="btn sm" data-act="hRun" data-id="'+x.id+'">'+(m==='minuterie'?'▶ '+(x.min||10)+' min':'▶ Chrono')+'</button>';
+  else s+=(done?'<span class="mini">✓ Validé aujourd’hui </span> ':'')+'<button class="btn sm" data-act="hRun" data-id="'+x.id+'">'+(m==='minuterie'?'▶ '+(x.min||10)+' min':(m==='minimum'?'🧘 Min. '+(x.min||10)+' min':'▶ Chrono'))+'</button>';
   return s+'</div>';
 }
 function renderFocus(){
@@ -818,20 +824,44 @@ function renderFocus(){
 function startRun(o){
   var fs=DB.settings.focus;
   RUN={id:uid(),start:Date.now(),mode:o.mode,dur:o.dur||0,habitId:o.habitId||'',activity:o.activity||''};
+  if(o.med){RUN.med=1;RUN.minMs=o.minMs;RUN.th=0;RUN.reached=0;}
   try{localStorage.setItem(LSRUN,JSON.stringify(RUN));}catch(e){}
-  if(fs.signal==='son'||fs.signal==='both'){try{var AC=window.AudioContext||window.webkitAudioContext;if(AC&&!audioCtx)audioCtx=new AC();}catch(e){}}
+  if(o.med||fs.signal==='son'||fs.signal==='both'){try{var AC=window.AudioContext||window.webkitAudioContext;if(AC&&!audioCtx)audioCtx=new AC();}catch(e){}}
   runGrace=Date.now()+1500;requestWake();showRun();
 }
 function freeMin(){var m=parseInt($('fo-m').value,10);return (isNaN(m)||m<1)?focusMin:m;}
 function foStart(){startRun({mode:'down',dur:freeMin()*60000,activity:trim($('fo-a').value)});}
 function foChrono(){startRun({mode:'up',activity:trim($('fo-a').value)});}
 function hRun(id){var x=byId(DB.habits,id);if(!x)return;
+  if(habitMode(x)==='minimum'){startRun({mode:'up',med:1,minMs:(x.min||10)*60000,habitId:x.id,activity:x.name});return;}
   if(habitMode(x)==='chrono')startRun({mode:'up',habitId:x.id,activity:x.name});
   else startRun({mode:'down',dur:(x.min||10)*60000,habitId:x.id,activity:x.name});}
 function requestWake(){try{if(DB.settings.focus.wake&&navigator.wakeLock&&navigator.wakeLock.request){navigator.wakeLock.request('screen').then(function(l){wakeLock=l;},function(){});}}catch(e){}}
 function releaseWake(){try{if(wakeLock){wakeLock.release();wakeLock=null;}}catch(e){}}
 function isUp(){return RUN&&RUN.mode==='up';}
+function fmtClock(s){s=Math.round(s);return (s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60)):Math.floor(s/60))+':'+pad(s%60);}
+function medBeep(){try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
+  try{if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;if(AC)audioCtx=new AC();}
+    if(audioCtx){if(audioCtx.resume)audioCtx.resume();var o=audioCtx.createOscillator(),g=audioCtx.createGain(),t=audioCtx.currentTime;o.frequency.value=440;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.06,t+0.15);g.gain.exponentialRampToValueAtTime(0.0001,t+1.2);o.connect(g);g.connect(audioCtx.destination);o.start(t);o.stop(t+1.3);}}catch(e){}}
+function medTap(e){
+  if(!RUN||!RUN.med)return;var t=e.target;while(t&&t!==document){if(t.getAttribute&&t.getAttribute('data-act'))return;t=t.parentNode;}
+  RUN.th=(RUN.th||0)+1;try{localStorage.setItem(LSRUN,JSON.stringify(RUN));}catch(x){}
+  try{if(navigator.vibrate)navigator.vibrate(25);}catch(x){}
+  var c=$('fr-th');if(c)c.textContent=RUN.th;
+}
+function finishMed(){
+  var r=endRun();if(!r)return;var sec=Math.round((Date.now()-r.start)/1000),ok=sec*1000>=r.minMs;
+  addEntry({type:'focus',mode:'minimum',t:r.start,dur:Math.max(1,Math.round(sec/60)),durS:sec,th:r.th||0,activity:r.activity,habitId:r.habitId,ok:ok});
+  if(ok)validateHabit(r);render();toast('Méditation : '+fmtClock(sec)+' · '+(r.th||0)+' pensée'+((r.th||0)>1?'s':'')+(ok?' · validée':''));
+}
 function showRun(){
+  if(RUN&&RUN.med){
+    try{if(!(history.state&&history.state.med))history.pushState({med:1},'');}catch(e){}
+    $('focusrun').className='med';
+    $('focusrun').innerHTML='<button class="medx" data-act="medClose">✕</button><div id="fr-t" class="fr-t"></div><div id="fr-th" class="medth">'+(RUN.th||0)+'</div><div class="medl">pensées</div>';
+    $('focusrun').style.display='block';tick();clearInterval(runTimer);runTimer=setInterval(tick,1000);return;
+  }
+  $('focusrun').className='';
   var fs=DB.settings.focus,up=isUp(),h='<div class="fr-act">'+esc(RUN.activity||(up?'Chrono libre':'Concentration'))+'</div><div id="fr-t" class="fr-t"></div>';
   if(!up)h+='<div class="fr-p"><div id="fr-bar"></div></div>';
   if(fs.intervalOn)h+='<p class="muted small">Signal discret toutes les '+parseInt(fs.intervalMin,10)+' min.</p>';
@@ -842,7 +872,9 @@ function showRun(){
 function tick(){
   if(!RUN)return;
   var now=Date.now(),el=now-RUN.start,up=isUp(),left=up?Infinity:RUN.start+RUN.dur-now;
+  if(RUN.med&&!RUN.reached&&el>=RUN.minMs){RUN.reached=1;try{localStorage.setItem(LSRUN,JSON.stringify(RUN));}catch(e){}validateHabit(RUN);medBeep();}
   if(!up&&left<=0){finishFocus(true);return;}
+  if(RUN.med){var tt=$('fr-t');if(tt)tt.textContent=fmtClock(el/1000);return;}
   var fs=DB.settings.focus,iv=parseInt(fs.intervalMin,10)*60000;
   if(fs.intervalOn&&iv>0){var k=Math.floor(el/iv);if(k>(RUN.beeps||0)){RUN.beeps=k;try{localStorage.setItem(LSRUN,JSON.stringify(RUN));}catch(e){}if(el-k*iv<5000&&left>5000)softSignal();}}
   var s=up?Math.floor(el/1000):Math.ceil(left/1000),t=$('fr-t'),b=$('fr-bar');
@@ -1035,11 +1067,12 @@ var ACT={
   hRun:function(el){hRun(el.getAttribute('data-id'));},
   foChrono:function(){foChrono();},
   foStop:function(){finishChrono();},
+  medClose:function(){try{if(history.state&&history.state.med){history.back();return;}}catch(e){}finishMed();},
   habEdit:function(el){habForm(byId(DB.habits,el.getAttribute('data-id')));},
   habNew:function(){habForm(null);},
   habMode:function(el){F.mode=el.getAttribute('data-m');var b=document.querySelectorAll('[data-act="habMode"]');
     for(var i=0;i<b.length;i++)b[i].className='big'+(b[i].getAttribute('data-m')===F.mode?' on':'');
-    $('he-minrow').style.display=F.mode==='minuterie'?'block':'none';$('he-qtyrow').style.display=F.mode==='coche'?'block':'none';},
+    $('he-minrow').style.display=(F.mode==='minuterie'||F.mode==='minimum')?'block':'none';$('he-qtyrow').style.display=F.mode==='coche'?'block':'none';},
   habSave:function(){var n=trim($('he-n').value);if(!n){toast('Donne un nom');return;}
     var m=parseInt($('he-min').value,10);m=isNaN(m)||m<1?10:m;
     var x=F.id?byId(DB.habits,F.id):find(DB.habits,function(h){return norm(h.name)===norm(n);});
@@ -1185,6 +1218,8 @@ document.addEventListener('touchend',lpCancel,false);document.addEventListener('
 document.addEventListener('contextmenu',function(e){var el=e.target;while(el&&el!==document){if(el.getAttribute&&el.getAttribute('data-lp')){e.preventDefault();return;}el=el.parentNode;}},false);
 document.addEventListener('visibilitychange',onVis,false);
 document.addEventListener('webkitvisibilitychange',onVis,false);
+$('focusrun').addEventListener('click',medTap,false);
+window.addEventListener('popstate',function(){if(RUN&&RUN.med)finishMed();},false);
 $('focusrun').addEventListener('touchstart',onRunTouch,false);
 $('focusrun').addEventListener('mousedown',onRunTouch,false);
 
