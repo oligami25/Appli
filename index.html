@@ -1070,12 +1070,13 @@ function setFields(list,bloc){
   h+='<div class="row"><input type="text" id="cf-n" placeholder="Nom (ex. : poids, temps d’écran)"></div>'+selHtml('cf-k','Type',[['scale','Échelle 1-10'],['bool','Oui / non'],['num','Nombre']],'scale')+'<input type="hidden" id="cf-b" value="'+(bloc||'')+'"><button class="btn sm" data-act="fieldAdd">Ajouter un champ</button>';
   return h;
 }
+function blkHead(b){return '<h2 data-act="blkEdit" data-id="'+b.id+'" style="cursor:pointer">'+blkTitle(b)+' <small class="muted">✎</small></h2>';}
 function setPill(b){
-  var it=setItems(b),h='<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer'+(b.custom?', supprimer':'')+'</button>';
+  var it=setItems(b),h=blkHead(b);
   if(b.id==='habitudes')h+='<div class="card">'+modChk(['habitudes'])+'</div>';
   var hl='';it[0].forEach(function(x){var s=streak(x.id);hl+='<div class="kv" data-act="habEdit" data-id="'+x.id+'"><span>'+esc((x.icon?x.icon+' ':'')+x.name)+' <small class="muted">'+habitDesc(x)+(b.id==='habitudes'?' · série '+s.cur:'')+'</small></span><b class="muted">›</b></div>';});
   hl+='<button class="btn2 wide" data-act="habNewIn" data-b="'+b.id+'">+ Nouvelle '+(b.id==='habitudes'?'habitude':'pastille')+'</button>';
-  h+=setCard(b.id==='habitudes'?'Habitudes':'Pastilles',hl);
+  h+='<div class="card">'+hl+'</div>';
   h+=setCard('Champs (échelles, nombres, oui / non)',setFields(it[1],b.id));
   if(b.id==='habitudes')h+=setCard('Séries','<p class="muted small">Série souple : un jour manqué ne casse pas la série, deux jours de suite oui.</p>'+chk('streakWarn','Message discret à l’ouverture quand une série est en jeu')+chk('streakMark','Marque ● sur l’habitude concernée'));
   return h;
@@ -1103,10 +1104,10 @@ function renderSettings(){
   if(p==='autres')return '<h2>✎ Autres champs</h2>'+setCard('Champs sans bloc','<p class="muted small">Ils se remplissent par le bouton +, puis « Champs perso ».</p>'+modChk(['perso'])+setFields(activeFields().filter(function(f){return !f.bloc;}),''));
   if(!b)return setMenu();
   if(b.t==='pill')return setPill(b);
-  if(b.t==='sleep')return '<h2>'+blkTitle(b)+'</h2>'+setCard('Sommeil',modChk(['sommeil'])+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p>')+'<button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">Masquer ce bloc</button>';
-  if(b.t==='meal')return '<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer</button>'+setCard('Repas',modChk(['repas','sensoriel'])+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+'<button class="btn2 wide" data-act="nav" data-v="foods">Mes aliments</button>')+setAssoc();
-  if(b.t==='prog')return '<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer</button>'+setCard('Programme tendons',modChk(['programme'])+'<button class="btn2 wide" data-act="nav" data-v="prog">Calendrier du programme</button><button class="btn2 wide" data-act="progReset">Recommencer le programme</button>');
-  if(b.t==='state')return '<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer</button>'+setCard('Éléments du bloc',modChk(['humeur','energie','stress','appetit','symptomes','evenements']));
+  if(b.t==='sleep')return blkHead(b)+setCard('Sommeil',modChk(['sommeil'])+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p>');
+  if(b.t==='meal')return blkHead(b)+setCard('Repas',modChk(['repas','sensoriel'])+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+'<button class="btn2 wide" data-act="nav" data-v="foods">Mes aliments</button>')+setAssoc();
+  if(b.t==='prog')return blkHead(b)+setCard('Programme tendons',modChk(['programme'])+'<button class="btn2 wide" data-act="nav" data-v="prog">Calendrier du programme</button><button class="btn2 wide" data-act="progReset">Recommencer le programme</button>');
+  if(b.t==='state')return blkHead(b)+setCard('Éléments du bloc',modChk(['humeur','energie','stress','appetit','symptomes','evenements']));
   return setMenu();
 }
 function setAssoc(){
