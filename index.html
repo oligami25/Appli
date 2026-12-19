@@ -502,11 +502,12 @@ function sleepSave(){
 }
 var HAB_MAX=8;
 function cornerBtn(act,attrs,t){return '<button class="cor" data-act="'+act+'" '+attrs+' title="'+t+'">⤢</button>';}
-function habitsBlock(hs){
+function habitsBlock(hs,bloc){
+  bloc=bloc||'habitudes';hs=hs.filter(function(x){return (x.bloc||'habitudes')===bloc;});
   if(!hs.length)return '';
   hs=hs.filter(function(x){return !x.ch||chInfo(x).state==='cours';});
   if(!hs.length)return '';
-  var h='<div class="blk"><i class="bi" title="Habitudes">🌱</i><div class="bc habits">';
+  var h='<div class="blk"><i class="bi" title="'+(bloc==='quotidien'?'Quotidien':'Habitudes')+'">'+(bloc==='quotidien'?'🚿':'🌱')+'</i><div class="bc habits">';
   hs.slice(0,HAB_MAX).forEach(function(x){h+=habChip(x);});
   if(hs.length>HAB_MAX)h+='<button class="chip" data-act="nav" data-v="settings">+ '+(hs.length-HAB_MAX)+'</button>';
   return h+'</div></div>';
@@ -557,7 +558,7 @@ function renderJournal(){
   if(curDay!==today())h+='<div class="center"><a data-act="today">Revenir à aujourd’hui</a></div>';
   var hs=mod('habitudes')?activeHabits():[];
   if(mod('sommeil'))h+=sleepBlock();
-  h+=habitsBlock(hs)+mealBlock()+progBlock()+stateBlock();
+  h+=habitsBlock(hs,'habitudes')+habitsBlock(hs,'quotidien')+mealBlock()+progBlock()+stateBlock();
   h+='<button class="fab" data-act="plus">+</button>';
   return h;
 }
@@ -791,6 +792,7 @@ function habForm(x){
   modal('<h3>'+(x?'Habitude':'Nouvelle habitude')+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Comment la valider ?</p>'+
     modes.map(function(m){return '<button class="big'+(F.mode===m[0]?' on':'')+'" data-act="habMode" data-m="'+m[0]+'">'+m[1]+'<br><small class="muted">'+m[2]+'</small></button>';}).join('')+
     '<div class="row" id="he-qtyrow" style="display:'+(F.mode==='coche'?'block':'none')+'"><span>Compteur ×</span> <input type="number" id="he-qty" class="num" min="1" placeholder="—" value="'+(x&&x.qty||'')+'"><br><small class="muted">Quantité par touche (ex. 10 pompes). Vide = simple coche.</small></div>'+
+    '<div class="row"><span>Bloc</span> <select id="he-bl"><option value="habitudes"'+(!x||!x.bloc||x.bloc==='habitudes'?' selected':'')+'>🌱 Habitudes</option><option value="quotidien"'+(x&&x.bloc==='quotidien'?' selected':'')+'>🚿 Quotidien (douche, rasage…)</option></select></div>'+
     '<div class="row"><span>Défi</span> <select id="he-ch"><option value="0">Aucun</option>'+[[7,'1 semaine, sans trou'],[30,'1 mois, avec marge'],[365,'1 an, avec marge']].map(function(o){return '<option value="'+o[0]+'"'+(x&&x.ch&&x.ch.len===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br><small class="muted">Le défi commence aujourd’hui. Marge : un jour manqué toléré, jamais deux de suite.</small></div>'+
     '<div class="row" id="he-minrow" style="display:'+(F.mode==='minuterie'||F.mode==='minimum'?'block':'none')+'"><span>Durée</span> <input type="number" id="he-min" class="num" min="1" value="'+(x&&x.min||10)+'"> min</div>'+saveBtn('habSave')+
     (x?'<button class="btn2 wide danger" data-act="habDel" data-id="'+x.id+'">Retirer cette habitude</button>':''));
@@ -805,6 +807,7 @@ function habitCard(x,wkFrom,moFrom){
   var st=streak(x.id),m=habitMode(x),done=habitEntry(x.id,today()),set=habitDaySet(x.id),t=today();
   var s='<div class="card"><div><b>'+esc(x.name)+'</b>'+(st.risk&&DB.settings.streakMark?' <span class="risk">●</span>':'')+'<small class="muted"> · '+habitDesc(x)+'</small></div>';
   s+='<div class="mini">Série '+st.cur+' j · record '+st.best+' j'+(st.risk?' · <span class="risk">en jeu aujourd’hui</span>':'')+'</div>';
+  var ks=Object.keys(set).filter(function(k){return k<=t;}).sort();if(ks.length){var dd=dayDiff(ks[ks.length-1],t);s+='<div class="mini">Dernière fois : '+(dd===0?'aujourd’hui':(dd===1?'hier':'il y a '+dd+' j'))+'</div>';}
   var ci=chInfo(x);if(ci)s+='<div class="mini"><b>Défi '+ci.len+' j</b> · '+chLabel(ci)+' · '+ci.done+' jour'+(ci.done>1?'s':'')+' fait'+(ci.done>1?'s':'')+(ci.state==='cours'?' · fin le '+dayLabel(ci.end):'')+'</div>';
   var k0=shiftDay(weekStart(t),-21);
   s+='<div class="grid"><div class="wk lbl"><b>L</b><b>M</b><b>M</b><b>J</b><b>V</b><b>S</b><b>D</b></div>';
@@ -1103,7 +1106,7 @@ var ACT={
     var qn=parseInt($('he-qty').value,10);x.qty=(F.mode==='coche'&&qn>0)?qn:null;
     var cl=parseInt($('he-ch').value,10)||0;
     if(!cl)x.ch=null;else if(!x.ch||x.ch.len!==cl)x.ch={start:today(),len:cl};
-    x.name=n;x.mode=F.mode;x.min=m;save();F=null;closeModal(true);render();toast('Habitude enregistrée');},
+    x.name=n;x.mode=F.mode;x.min=m;x.bloc=$('he-bl').value;save();F=null;closeModal(true);render();toast('Habitude enregistrée');},
   quoteAdd:function(){var q=trim($('qt-n').value);if(!q)return;if(!DB.quotes)DB.quotes=[];if(DB.quotes.indexOf(q)<0)DB.quotes.push(q);save();render();},
   quoteDel:function(el){var i=+el.getAttribute('data-i');DB.quotes.splice(i,1);save();render();},
   entry:function(el){openEntry(el.getAttribute('data-id'));},
