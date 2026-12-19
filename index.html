@@ -217,6 +217,8 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 .blr .bn{-webkit-box-flex:1;flex:1;font-size:16px}
 .blr.off .bn{opacity:.55}
 .habs{margin:4px 0 8px}
+.em{display:inline-block;font-size:22px!important;line-height:1;font-style:normal;vertical-align:middle}
+.blk .chip .em,.sleep .em,.top .em{font-size:22px}
 .blk .bi.bt{font-size:12px;width:auto;max-width:62px;flex:0 0 auto;line-height:1.15;padding-right:8px;word-break:break-word;align-self:center}
 .blk .chip{border-radius:8px;min-height:40px;height:40px;padding:0 10px;margin:0 4px 4px 0;line-height:38px;box-sizing:border-box;font-size:15px}
 .blk .chip.ic{width:40px;min-width:40px;padding:0;font-size:24px;line-height:38px;text-align:center}
@@ -414,7 +416,7 @@ function render(){
   else if(view==='progrun')h=renderProgRun();
   else if(view==='progtest')h=renderProgTest();
   else h=renderSettings();
-  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();histSync();
+  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();if(view==='journal')emoWrap($('main'));histSync();
 }
 var HS=[{v:'journal',p:null}],HI=0,HPOP=false;
 function histSync(){
@@ -504,8 +506,14 @@ function sleepBlock(){
     '<div class="slc n"><label>Note<select id="sl-q" data-sl="1">'+o+'</select></label></div></div>'+
     '</div>';
 }
+var EMO=null;try{EMO=new RegExp('(\\p{Extended_Pictographic}\\uFE0F?)','gu');}catch(e){}
+function emoWrap(root){
+  if(!EMO||!root)return;var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),n,l=[];
+  while((n=w.nextNode())){var pn=n.parentNode.nodeName;if(pn==='SELECT'||pn==='OPTION'||pn==='TEXTAREA'||pn==='SCRIPT'||pn==='STYLE'||(n.parentNode.className==='em'))continue;EMO.lastIndex=0;if(EMO.test(n.nodeValue))l.push(n);}
+  l.forEach(function(n){var f=document.createDocumentFragment();n.nodeValue.split(EMO).forEach(function(t,i){if(!t)return;if(i%2){var sp=document.createElement('span');sp.className='em';sp.textContent=t;f.appendChild(sp);}else f.appendChild(document.createTextNode(t));});n.parentNode.replaceChild(f,n);});
+}
 function lumRefresh(){var b=$('sl-lub');if(!b)return;var v=DB.settings.lumView==='so'?'so':'lu',on=$(v==='lu'?'sl-lu':'sl-so').checked,oth=$(v==='lu'?'sl-so':'sl-lu').checked;
-  b.className='box lumb'+(on?' on':'');b.innerHTML=(v==='lu'?'💡':'☀️')+(oth?'<i class="dt"></i>':'');b.title=v==='lu'?'Luminettes':'Lumière naturelle';}
+  b.className='box lumb'+(on?' on':'');b.innerHTML=(v==='lu'?'💡':'☀️')+(oth?'<i class="dt"></i>':'');b.title=v==='lu'?'Luminettes':'Lumière naturelle';emoWrap(b);}
 function sleepSave(){
   var D=864e5,g=function(id){return getHM(id);};
   var bed=g('sl-bed'),on=g('sl-on'),wk=g('sl-wk'),al=$('sl-al').checked,ch=$('sl-ch').checked,lu=$('sl-lu').checked,so=$('sl-so').checked,q=$('sl-q').value,ex=findSleep(curDay);
