@@ -90,6 +90,10 @@ input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin:0 6px 0
 .slc .box{border:1px solid #cfc8bc;border-radius:8px;background:#fff;text-align:center;font-size:24px;line-height:44px;cursor:pointer}
 .slc label.al{position:relative}
 .slc label.al input{position:absolute;opacity:0;width:1px;height:1px}
+.lumb{position:relative;padding:0}
+.lumb.on{background:#4f6b52!important;border-color:#4f6b52!important}
+.lumb .dt{position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:4px;background:#4f6b52}
+.lumb.on .dt{background:#fff}
 .slc label.al input:checked + .box{background:#4f6b52;border-color:#4f6b52}
 .hmi{display:block;width:100%;height:46px;margin-top:2px;padding:0 6px;font-size:18px;text-align:center;box-sizing:border-box;border:1px solid #cfc8bc;border-radius:8px;background:#fff;color:inherit}
 .row .hmi{display:inline-block;width:110px;margin:0 0 0 6px;vertical-align:middle}
@@ -393,7 +397,7 @@ function render(){
   else if(view==='progrun')h=renderProgRun();
   else if(view==='progtest')h=renderProgTest();
   else h=renderSettings();
-  $('main').innerHTML=topBar()+h;renderNav();
+  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();
 }
 function topBar(){
   if(view==='journal')return '';
@@ -421,7 +425,7 @@ function icon(e){
 }
 function summary(e){
   var p=[];
-  if(e.type==='sleep'){if(e.dur!=null)p.push(fmtMin(e.dur));if(e.dur!=null&&e.onset)p.push('≈ '+Math.round(e.dur/cycleLen())+' cycles');else if(e.dur==null&&e.inBed!=null)p.push('au lit '+fmtMin(e.inBed));if(e.alarm)p.push('⏰');if(e.cat)p.push('🐱');if(e.lum)p.push('💡');if(e.qual!=null)p.push('qualité '+e.qual);if(e.wake!=null)p.push(e.wake+' réveil'+(e.wake>1?'s':''));return 'Sommeil'+(p.length?' · '+p.join(' · '):'');}
+  if(e.type==='sleep'){if(e.dur!=null)p.push(fmtMin(e.dur));if(e.dur!=null&&e.onset)p.push('≈ '+Math.round(e.dur/cycleLen())+' cycles');else if(e.dur==null&&e.inBed!=null)p.push('au lit '+fmtMin(e.inBed));if(e.alarm)p.push('⏰');if(e.cat)p.push('🐱');if(e.lum)p.push('🕶️');if(e.sun)p.push('☀️');if(e.qual!=null)p.push('qualité '+e.qual);if(e.wake!=null)p.push(e.wake+' réveil'+(e.wake>1?'s':''));return 'Sommeil'+(p.length?' · '+p.join(' · '):'');}
   if(e.type==='state'){SCALES.forEach(function(s){if(e[s[0]]!=null)p.push(s[1]+' '+e[s[0]]);});return p.join(' · ')||'Note';}
   if(e.type==='meal'){
     if(e.mode==='sens')return 'Cru sensoriel : '+e.rounds.map(function(r){var q=fmtQty(r.qty);return esc(foodName(r.chosen))+(q?' ('+q+')':'');}).join(', ');
@@ -462,8 +466,8 @@ function sleepSum(e){
   return fmtMin(e.dur)+' · ≈ '+Math.round(e.dur/cycleLen())+' cycles'+(e.inBed!=null?' · au lit '+fmtMin(e.inBed):'')+(e.latency!=null?' · endormi en '+e.latency+' min':'');
 }
 function sleepBlock(){
-  var e=findSleep(curDay),bed='',on='',wk='',al=false,ch=false,lu=false,q='';
-  if(e){bed=e.bedHM||(e.bed!=null?hm(e.bed):'');on=e.onsetHM||(e.onset!=null?hm(e.onset):'');wk=e.wakeHM!=null?e.wakeHM:((e.alarm!==undefined&&!e.noWake)?hm(e.t):'');al=!!e.alarm;ch=!!e.cat;lu=!!e.lum;q=e.qual!=null?e.qual:'';}
+  var e=findSleep(curDay),bed='',on='',wk='',al=false,ch=false,lu=false,so=false,q='';
+  if(e){bed=e.bedHM||(e.bed!=null?hm(e.bed):'');on=e.onsetHM||(e.onset!=null?hm(e.onset):'');wk=e.wakeHM!=null?e.wakeHM:((e.alarm!==undefined&&!e.noWake)?hm(e.t):'');al=!!e.alarm;ch=!!e.cat;lu=!!e.lum;so=!!e.sun;q=e.qual!=null?e.qual:'';}
   var o='<option value="">—</option>';for(var i=1;i<=10;i++)o+='<option value="'+i+'"'+(q===i?' selected':'')+'>'+i+'</option>';
   var A=' data-sl="1"';
   return '<div class="sleep">'+
@@ -472,16 +476,18 @@ function sleepBlock(){
     '<div class="slc"><label>Lever'+hmSel('sl-wk',wk,A)+'</label></div>'+
     '<div class="slc a"><label class="al" title="Réveil par l’alarme">&nbsp;<input type="checkbox" id="sl-al" data-sl="1"'+(al?' checked':'')+'><span class="box">⏰</span></label></div>'+
     '<div class="slc a"><label class="al" title="Réveillé plus tôt que prévu">&nbsp;<input type="checkbox" id="sl-ch" data-sl="1"'+(ch?' checked':'')+'><span class="box">🐱</span></label></div>'+
-    '<div class="slc a"><label class="al" title="Luminettes (luminothérapie)">&nbsp;<input type="checkbox" id="sl-lu" data-sl="1"'+(lu?' checked':'')+'><span class="box">💡</span></label></div>'+
+    '<div class="slc a"><label>&nbsp;</label><input type="checkbox" id="sl-lu" data-sl="1" hidden'+(lu?' checked':'')+'><input type="checkbox" id="sl-so" data-sl="1" hidden'+(so?' checked':'')+'><button type="button" id="sl-lub" class="box lumb" data-act="slLum" data-lp="lum" title="Appui long : luminettes / soleil"></button></div>'+
     '<div class="slc n"><label>Note<select id="sl-q" data-sl="1">'+o+'</select></label></div></div>'+
     '</div>';
 }
+function lumRefresh(){var b=$('sl-lub');if(!b)return;var v=DB.settings.lumView==='so'?'so':'lu',on=$(v==='lu'?'sl-lu':'sl-so').checked,oth=$(v==='lu'?'sl-so':'sl-lu').checked;
+  b.className='box lumb'+(on?' on':'');b.innerHTML=(v==='lu'?'🕶️':'☀️')+(oth?'<i class="dt"></i>':'');b.title=v==='lu'?'Luminettes':'Lumière naturelle';}
 function sleepSave(){
   var D=864e5,g=function(id){return getHM(id);};
-  var bed=g('sl-bed'),on=g('sl-on'),wk=g('sl-wk'),al=$('sl-al').checked,ch=$('sl-ch').checked,lu=$('sl-lu').checked,q=$('sl-q').value,ex=findSleep(curDay);
-  if(!bed&&!on&&!wk&&!al&&!ch&&!lu&&!q){if(ex){delEntry(ex.id);render();}return;}
+  var bed=g('sl-bed'),on=g('sl-on'),wk=g('sl-wk'),al=$('sl-al').checked,ch=$('sl-ch').checked,lu=$('sl-lu').checked,so=$('sl-so').checked,q=$('sl-q').value,ex=findSleep(curDay);
+  if(!bed&&!on&&!wk&&!al&&!ch&&!lu&&!so&&!q){if(ex){delEntry(ex.id);render();}return;}
   var e=ex||{id:uid(),type:'sleep'};
-  e.bedHM=bed;e.onsetHM=on;e.wakeHM=wk;e.alarm=al;e.cat=ch;e.lum=lu;e.qual=q?+q:null;e.noWake=!wk;
+  e.bedHM=bed;e.onsetHM=on;e.wakeHM=wk;e.alarm=al;e.cat=ch;e.lum=lu;e.sun=so;e.qual=q?+q:null;e.noWake=!wk;
   var wT=tFrom(curDay,wk||'07:00'),oT=null,bT=null;
   if(on){oT=tFrom(curDay,on);if(wk){if(oT>=wT)oT-=D;}else if(+on.split(':')[0]>=12)oT-=D;}
   if(bed){bT=tFrom(curDay,bed);var lim=oT!=null?oT:(wk?wT:null);
@@ -735,7 +741,7 @@ function openEntry(id){
     h+='<div class="card">';
     if(e.bed!=null)h+=kv('Coucher',hm(e.bed));
     if(e.onset!=null)h+=kv('Endormissement',hm(e.onset));
-    h+=kv('Lever',hm(e.t)+(e.alarm?' ⏰':'')+(e.cat?' 🐱':'')+(e.lum?' 💡':''));
+    h+=kv('Lever',hm(e.t)+(e.alarm?' ⏰':'')+(e.cat?' 🐱':'')+(e.lum?' 🕶️':'')+(e.sun?' ☀️':''));
     if(e.dur!=null)h+=kv('Durée de sommeil',fmtMin(e.dur));
     if(e.inBed!=null)h+=kv('Temps au lit',fmtMin(e.inBed));
     if(e.latency!=null)h+=kv('Temps pour s’endormir',e.latency+' min');
@@ -1078,6 +1084,8 @@ var ACT={
     if(ex)delEntry(ex.id);else addEntry({type:'habit',habitId:id,t:tFrom(day,day===today()?hm(Date.now()):'12:00')});render();},
   habMinus:function(el){var id=el.getAttribute('data-id'),day=el.getAttribute('data-day')==='today'?today():curDay,l=habitList(id,day);
     if(!l.length)return;delEntry(l[l.length-1].id);try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}render();},
+  slLum:function(){if(LP.sup){LP.sup=false;return;}var v=DB.settings.lumView==='so'?'so':'lu',cb=$(v==='lu'?'sl-lu':'sl-so');cb.checked=!cb.checked;lumRefresh();sleepSave();},
+  lumSwitch:function(){DB.settings.lumView=DB.settings.lumView==='so'?'lu':'so';save();lumRefresh();try{if(navigator.vibrate)navigator.vibrate(30);}catch(e){}},
   slClear:function(){if(confirm('Effacer le sommeil de cette nuit ?')){var e=findSleep(curDay);if(e)delEntry(e.id);render();}},
   hRun:function(el){hRun(el.getAttribute('data-id'));},
   foChrono:function(){foChrono();},
@@ -1226,7 +1234,7 @@ document.addEventListener('keydown',function(e){
   else if(e.target.id==='tg-in'){e.preventDefault();tgAdd();}
 },false);
 function lpStart(e){var el=e.target;while(el&&el!==document&&!(el.getAttribute&&el.getAttribute('data-lp')))el=el.parentNode;
-  if(!el||el===document)return;lpCancel();LP.timer=setTimeout(function(){LP.timer=null;LP.fired=Date.now();ACT.habMinus(el);},550);}
+  if(!el||el===document)return;LP.sup=false;lpCancel();LP.timer=setTimeout(function(){LP.timer=null;LP.fired=Date.now();if(el.getAttribute('data-lp')==='lum'){LP.sup=true;ACT.lumSwitch(el);}else ACT.habMinus(el);},550);}
 function lpCancel(){if(LP.timer){clearTimeout(LP.timer);LP.timer=null;}}
 document.addEventListener('touchstart',lpStart,false);document.addEventListener('mousedown',lpStart,false);
 document.addEventListener('touchend',lpCancel,false);document.addEventListener('touchmove',lpCancel,false);document.addEventListener('touchcancel',lpCancel,false);document.addEventListener('mouseup',lpCancel,false);
