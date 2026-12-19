@@ -434,9 +434,8 @@ function summary(e){
 }
 function habitList(hid,day){return DB.entries.filter(function(e){return e.type==='habit'&&e.habitId===hid&&dayKey(e.t)===day;}).sort(function(a,b){return a.t-b.t;});}
 function habChip(x){
-  var m=habitMode(x),c=habitList(x.id,curDay).length,st=streak(x.id),ct=m==='coche'&&x.qty>0,done=c>0;
-  var pre=m==='coche'?'':(m==='chrono'?'⏱ ':(m==='minimum'?'🧘 ':'⏳ '));
-  return '<button class="chip'+(done?' on':'')+'" data-act="habit" data-id="'+x.id+'"'+(ct?' data-lp="1"':'')+'>'+(done&&!ct?'✓ ':'')+pre+esc(x.name)+(ct?' ×'+x.qty:'')+(ct&&c?' <b>'+c+'</b>':'')+(x.ch?' <small>'+chLabel(chInfo(x))+'</small>':(st.cur?' <small>'+st.cur+' j</small>':''))+(st.risk&&!done&&DB.settings.streakMark&&curDay===today()?' <span class="risk">●</span>':'')+'</button>';
+  var m=habitMode(x),c=habitList(x.id,curDay).length,ct=m==='coche'&&x.qty>0,done=c>0,st=streak(x.id);
+  return '<button class="chip'+(done?' on':'')+'" data-act="habit" data-id="'+x.id+'"'+(ct?' data-lp="1"':'')+'>'+esc(x.name)+(ct?' ×'+x.qty:'')+(ct&&c?' <b>'+c+'</b>':'')+(st.risk&&!done&&DB.settings.streakMark&&curDay===today()?' <span class="risk">●</span>':'')+'</button>';
 }
 function hmSel(id,v,attr){
   var r=/^(\d{1,2}):(\d{2})/.exec(v||''),val=r?pad(+r[1])+':'+r[2]:'';
@@ -497,8 +496,8 @@ function habitsBlock(hs){
   if(!hs.length)return '';
   var h='<div class="blk"><i class="bi" title="Habitudes">🌱</i><div class="bc habits">';
   hs.slice(0,HAB_MAX).forEach(function(x){h+=habChip(x);});
-  if(hs.length>HAB_MAX)h+='<button class="chip" data-act="nav" data-v="focus">+ '+(hs.length-HAB_MAX)+'</button>';
-  return h+'</div>'+cornerBtn('nav','data-v="focus"','Page complète des habitudes')+'</div>';
+  if(hs.length>HAB_MAX)h+='<button class="chip" data-act="nav" data-v="settings">+ '+(hs.length-HAB_MAX)+'</button>';
+  return h+'</div></div>';
 }
 function mealBlock(){
   if(!mod('repas'))return '';
@@ -803,19 +802,14 @@ function habitCard(x,wkFrom,moFrom){
   s+='</div>';
   if(m!=='coche')s+='<div class="mini">Temps : '+fmtDur(habitTime(x.id,wkFrom))+' cette semaine · '+fmtDur(habitTime(x.id,moFrom))+' ce mois</div>';
   if(m==='coche'&&x.qty>0){var cc=habitList(x.id,today()).length,wc=DB.entries.filter(function(e){return e.type==='habit'&&e.habitId===x.id&&e.t>=wkFrom;}).length;
-    s+='<div class="mini">Aujourd’hui : '+cc+' × '+x.qty+' = '+(cc*x.qty)+' · cette semaine : '+wc+' × '+x.qty+' = '+(wc*x.qty)+'</div><button class="btn sm" data-act="habit" data-id="'+x.id+'" data-day="today" data-lp="1">＋ ×'+x.qty+'</button> <button class="btn2 sm" data-act="habMinus" data-id="'+x.id+'" data-day="today">− 1</button>';}
-  else if(m==='coche')s+='<button class="'+(done?'btn':'btn2')+' sm" data-act="habit" data-id="'+x.id+'" data-day="today">'+(done?'✓ Fait aujourd’hui':'Fait aujourd’hui')+'</button>';
-  else s+=(done?'<span class="mini">✓ Validé aujourd’hui </span> ':'')+'<button class="btn sm" data-act="hRun" data-id="'+x.id+'">'+(m==='minuterie'?'▶ '+(x.min||10)+' min':(m==='minimum'?'🧘 Min. '+(x.min||10)+' min':'▶ Chrono'))+'</button>';
+    s+='<div class="mini">Aujourd’hui : '+cc+' × '+x.qty+' = '+(cc*x.qty)+' · cette semaine : '+wc+' × '+x.qty+' = '+(wc*x.qty)+'</div>';}
+  if(m==='minimum'){var th=0,nn=0;DB.entries.forEach(function(e){if(e.type==='focus'&&e.mode==='minimum'&&e.habitId===x.id&&e.t>=wkFrom){th+=e.th||0;nn++;}});if(nn)s+='<div class="mini">Cette semaine : '+nn+' séance'+(nn>1?'s':'')+' · '+th+' pensée'+(th>1?'s':'')+'</div>';}
   return s+'</div>';
 }
 function renderFocus(){
-  var fs=DB.settings.focus,hs=activeHabits(),h='<h2>Habitudes</h2>',q=activeQuote();
+  var fs=DB.settings.focus,hs=activeHabits(),h='<h2>Concentration</h2>',q=activeQuote();
   if(q)h+='<p class="quote">« '+esc(q)+' »</p>';
   if(mod('habitudes')){
-    if(!hs.length)h+='<p class="muted">Aucune habitude pour l’instant. Elles peuvent être à cocher, en minuterie ou en chrono libre.</p>';
-    var n=new Date(),wkFrom=new Date(n.getFullYear(),n.getMonth(),n.getDate()-((n.getDay()+6)%7)).getTime(),moFrom=new Date(n.getFullYear(),n.getMonth(),1).getTime();
-    hs.forEach(function(x){h+=habitCard(x,wkFrom,moFrom);});
-    h+='<button class="btn2 wide" data-act="habNew">+ Nouvelle habitude</button>';
   }
   if(mod('concentration')){
     h+='<div class="card"><h3>Session libre</h3><input type="text" id="fo-a" placeholder="Ce que je fais (facultatif)">';
@@ -958,13 +952,14 @@ function periodBlock(title,from){
 function renderStats(){
   var n=new Date(),wd=(n.getDay()+6)%7;
   var wk=new Date(n.getFullYear(),n.getMonth(),n.getDate()-wd).getTime(),mo=new Date(n.getFullYear(),n.getMonth(),1).getTime();
+  var hb='',hs2=mod('habitudes')?activeHabits():[];if(hs2.length){hb='<h3>Habitudes</h3>';hs2.forEach(function(x){hb+=habitCard(x,wk,mo);});}
   var ce=cycleEstimate(),man=parseInt(DB.settings.sleepCycle,10),c='<div class="card"><h3>Cycles de sommeil</h3>';
   c+=kv('Nuits utilisées',ce.n)+'<div class="mini">Réveil sans alarme, endormissement noté, au moins 3 h.</div>';
   if(ce.leader)c+=kv('En tête',ce.leader+' min')+kv('Stable depuis',ce.stab+' nuit'+(ce.stab>1?'s':''));
   c+=kv('Durée retenue',(man>0?man+' min (manuel)':ce.retained+' min'+(ce.reliable?' (estimée)':' (par défaut)')));
   if(!ce.reliable&&!(man>0))c+='<p class="muted small">Encore trop tôt : il faut au moins 20 nuits et une même durée en tête 7 nuits de suite.</p>';
   c+='</div>';
-  return '<h2>Analyses</h2><p class="muted small">État des lieux simple. Les corrélations et les comptes rendus détaillés arriveront plus tard.</p>'+periodBlock('Cette semaine',wk)+periodBlock('Ce mois',mo)+c;
+  return '<h2>Analyses</h2><p class="muted small">État des lieux simple. Les corrélations et les comptes rendus détaillés arriveront plus tard.</p>'+periodBlock('Cette semaine',wk)+periodBlock('Ce mois',mo)+hb+c;
 }
 
 /* ---------- réglages ---------- */
@@ -978,14 +973,14 @@ function renderSettings(){
   h+='<div class="card"><h3>Modules</h3>'+MODS.map(function(m){return chk('modules.'+m[0],m[1]);}).join('')+'<p class="muted small">Un module désactivé est masqué, ses données sont conservées.</p></div>';
   h+='<div class="card"><h3>Sommeil</h3>'+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p></div>';
   h+='<div class="card"><h3>Affichage</h3>'+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+chk('reportDot','Point discret quand un état des lieux est prêt','Actif à partir de l’étape 2.')+'</div>';
-  h+='<div class="card"><h3>Concentration</h3>'+chk('focus.cancelOnLeave','Annuler si je quitte l’appli','Y compris si l’écran s’éteint.')+chk('focus.cancelOnTouch','Annuler si je touche l’écran')+chk('focus.wake','Garder l’écran allumé pendant une session','Navigateurs récents seulement.')+chk('focus.garden','Jardin (plante selon le moment de la journée)')+chk('focus.keepFailed','Garder une trace des sessions interrompues (🥀)');
+  h+='<div class="card"><h3>Concentration</h3><button class="btn2 wide" data-act="nav" data-v="focus">Ouvrir la session libre</button>'+chk('focus.cancelOnLeave','Annuler si je quitte l’appli','Y compris si l’écran s’éteint.')+chk('focus.cancelOnTouch','Annuler si je touche l’écran')+chk('focus.wake','Garder l’écran allumé pendant une session','Navigateurs récents seulement.')+chk('focus.garden','Jardin (plante selon le moment de la journée)')+chk('focus.keepFailed','Garder une trace des sessions interrompues (🥀)');
   h+=selSet('focus.signal','Fin',[['rien','Rien'],['vibration','Vibration'],['son','Son'],['both','Vibration + son']]);
   h+=chk('focus.intervalOn','Signal discret régulier pendant une session','Une vibration courte (ou un bip si « Son ») à chaque intervalle.')+selSet('focus.intervalMin','Toutes les',[['15','15 min'],['20','20 min'],['25','25 min'],['30','30 min'],['45','45 min'],['60','60 min']])+'</div>';
   h+='<div class="card"><h3>Habitudes</h3>';
   activeHabits().forEach(function(x){var s=streak(x.id);h+='<div class="kv" data-act="habEdit" data-id="'+x.id+'"><span>'+esc(x.name)+' <small class="muted">'+habitDesc(x)+' · série '+s.cur+'</small></span><b class="muted">›</b></div>';});
   h+='<button class="btn2 wide" data-act="habNew">+ Nouvelle habitude</button>';
   h+='<p class="muted small">Série souple : un jour manqué ne casse pas la série, deux jours de suite oui.</p>'+chk('streakWarn','Message discret à l’ouverture quand une série est en jeu')+chk('streakMark','Marque ● sur l’habitude concernée')+'</div>';
-  h+='<div class="card"><h3>Citations</h3>'+chk('showQuotes','Afficher une citation en haut de l’onglet Habitudes','Une par jour, à tour de rôle.');
+  h+='<div class="card"><h3>Citations</h3>'+chk('showQuotes','Afficher une citation en haut de la page Concentration','Une par jour, à tour de rôle.');
   (DB.quotes||[]).forEach(function(q,i){h+='<div class="kv"><span class="small">'+esc(q)+'</span><button class="rm" data-act="quoteDel" data-i="'+i+'">✕</button></div>';});
   h+='<textarea id="qt-n" rows="2" placeholder="Nouvelle citation"></textarea><button class="btn sm" data-act="quoteAdd">Ajouter</button></div>';
   h+='<div class="card"><h3>Champs perso</h3>';
@@ -1071,7 +1066,7 @@ var ACT={
   day:function(el){curDay=shiftDay(curDay,+el.getAttribute('data-n'));render();},
   today:function(){curDay=today();render();},
   habit:function(el){var id=el.getAttribute('data-id'),x=byId(DB.habits,id),day=el.getAttribute('data-day')==='today'?today():curDay;
-    if(habitMode(x)!=='coche'){view='focus';render();window.scrollTo(0,0);return;}
+    if(habitMode(x)!=='coche'){hRun(id);return;}
     if(x.qty>0){if(Date.now()-LP.fired<800)return;addEntry({type:'habit',habitId:id,t:tFrom(day,day===today()?hm(Date.now()):'12:00')});try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}render();return;}
     var ex=habitEntry(id,day);
     if(ex)delEntry(ex.id);else addEntry({type:'habit',habitId:id,t:tFrom(day,day===today()?hm(Date.now()):'12:00')});render();},
