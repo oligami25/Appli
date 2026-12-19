@@ -217,6 +217,7 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 .blr .bn{-webkit-box-flex:1;flex:1;font-size:16px}
 .blr.off .bn{opacity:.55}
 .habs{margin:4px 0 8px}
+.blk .bi.bt{font-size:12px;width:auto;max-width:62px;flex:0 0 auto;line-height:1.15;padding-right:8px;word-break:break-word;align-self:center}
 .blk .chip{border-radius:8px;min-height:40px;height:40px;padding:0 10px;margin:0 4px 4px 0;line-height:38px;box-sizing:border-box;font-size:15px}
 .blk .chip.ic{width:40px;min-width:40px;padding:0;font-size:20px;text-align:center}
 .blr .rm{float:none;font-size:20px;padding:6px 10px;color:inherit}
@@ -292,7 +293,7 @@ function upgrade(db){
   for(k in d.settings.focus){if(db.settings.focus[k]===undefined)db.settings.focus[k]=d.settings.focus[k];}
   db.entries.forEach(function(e){if(e.type==='meal'&&e.mode==='cuit')delete e.assoc;});
   BLK_DEF.forEach(function(b){if(!find(db.blocks,function(x){return x.id===b.id;})){var o={};for(var k in b)o[k]=b[k];db.blocks.push(o);}});
-  db.blocks.forEach(function(b){if(b.icon==='🍽')b.icon='🍽️';if(b.icon==='◐')b.icon='🙂';});
+  db.blocks.forEach(function(b){if(b.icon==='▫')b.icon='';if(b.icon==='🍽')b.icon='🍽️';if(b.icon==='◐')b.icon='🙂';});
   db.v=4;
   return db;
 }
@@ -526,7 +527,7 @@ function sleepSave(){
 var HAB_MAX=8;
 function cornerBtn(act,attrs,t){return '<button class="cor" data-act="'+act+'" '+attrs+' title="'+t+'">⤢</button>';}
 function blkSkin(x,b){if(!x||b.t==='sleep')return x;
-  return x.replace(/<i class="bi" title="[^"]*">[^<]*<\/i>/,'<i class="bi" title="'+esc(b.name)+'">'+esc(b.icon||'▫')+'</i>');}
+  return x.replace(/<i class="bi" title="[^"]*">[^<]*<\/i>/,blkBi(b));}
 function cfVal(fid,day){var l=DB.entries.filter(function(e){return e.type==='custom'&&e.fieldId===fid&&dayKey(e.t)===day;}).sort(function(a,b){return b.t-a.t;});return l.length?l[0].val:null;}
 function fieldsHtml(bloc){
   var h='';activeFields().filter(function(f){return f.bloc===bloc;}).forEach(function(f){var v=cfVal(f.id,curDay),i,o;
@@ -543,7 +544,7 @@ function habitsBlock(hs,bloc){
   hs=hs.filter(function(x){return (x.bloc||'habitudes')===bloc;}).filter(function(x){return !x.ch||chInfo(x).state==='cours';});
   var fh=fieldsHtml(bloc);
   if(!hs.length&&!fh&&!bd.custom)return '';
-  var h='<div class="blk"><i class="bi" title="'+esc(bd.name)+'">'+esc(bd.icon||'▫')+'</i><div class="bc habits">';
+  var h='<div class="blk">'+blkBi(bd)+'<div class="bc habits">';
   hs.slice(0,HAB_MAX).forEach(function(x){h+=habChip(x);});
   if(hs.length>HAB_MAX)h+='<button class="chip" data-act="nav" data-v="settings">+ '+(hs.length-HAB_MAX)+'</button>';
   h+=fh;
@@ -833,7 +834,7 @@ function blkForm(b){
   F={type:'block',bid:b?b.id:null};
   var ic=['🌱','🚿','🧼','💊','🏃','📚','🧠','🍎','💧','☕','😴','🧘','🛒','🐶','🏠','💼'];
   modal('<h3>'+(b?'Bloc':'Nouveau bloc')+'</h3><input type="text" id="bk-n" placeholder="Nom (ex. : Hygiène)" value="'+esc(b?b.name:'')+'">'+
-    (b&&b.t==='sleep'?'':'<div class="row"><span>Icône</span> <input type="text" id="bk-i" class="num" maxlength="4" style="width:70px;text-align:center" value="'+esc(b?(b.icon||''):'🌱')+'"></div><div>'+ic.map(function(i){return '<button class="chip" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div>')+
+    (b&&b.t==='sleep'?'':'<div class="row"><span>Icône</span> <input type="text" id="bk-i" placeholder="—" class="num" maxlength="4" style="width:70px;text-align:center" value="'+esc(b?blkIcon(b):'')+'"></div><div id="bk-ics">'+ic.map(function(i){return '<button class="chip'+(b&&blkIcon(b)===i?' on':'')+'" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div>')+
     (b?'<label class="ck"><input type="checkbox" id="bk-h"'+(b.hidden?' checked':'')+'>Masquer ce bloc de la page principale</label>':'')+
     saveBtn('blkSave')+(b&&b.custom?'<button class="btn2 wide danger" data-act="blkDel">Supprimer ce bloc</button>':''));
 }
@@ -847,7 +848,7 @@ function iconSug(n){
 }
 function habSug(){
   var el=$('he-sug');if(!el||!F)return;var nm=trim(($('he-n')||{}).value||'');
-  var h='<button class="chip'+(F.icon?'':' on')+'" data-act="habIcon" data-i="">Texte'+(nm?' : '+esc(nm):'')+'</button>';
+  var h='';
   var l=iconSug(nm);if(F.icon&&l.indexOf(F.icon)<0)l.unshift(F.icon);
   l.forEach(function(i){h+='<button class="chip'+(F.icon===i?' on':'')+'" data-act="habIcon" data-i="'+i+'">'+i+'</button>';});
   el.innerHTML=h;
@@ -856,7 +857,7 @@ function habForm(x,pre){
   F={type:'habit',id:x?x.id:null,mode:x?habitMode(x):'coche',icon:x&&x.icon||''};
   var modes=[['coche','✓ À cocher','Une simple coche, ex. : 20 pompes'],['minuterie','⏳ Minuterie','Cochée seulement quand le temps est écoulé'],['chrono','⏱ Chrono libre','Le temps monte, tu arrêtes quand tu veux'],['minimum','🧘 Minimum','Validée après un temps minimum, le chrono continue ; touche l’écran pour compter les pensées']];
   var hw=((x?(x.bloc||'habitudes'):(pre||'habitudes'))==='habitudes')?'habitude':'pastille';
-  modal('<h3>'+(x?(hw==='pastille'?'Pastille':'Habitude'):'Nouvelle '+hw)+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Sur la pastille : texte ou icône</p><div id="he-sug" class="habs"></div><p class="muted small">Comment la valider ?</p>'+
+  modal('<h3>'+(x?(hw==='pastille'?'Pastille':'Habitude'):'Nouvelle '+hw)+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Icône (facultative : sans icône, le nom s’affiche)</p><div id="he-sug" class="habs"></div><p class="muted small">Comment la valider ?</p>'+
     modes.map(function(m){return '<button class="big'+(F.mode===m[0]?' on':'')+'" data-act="habMode" data-m="'+m[0]+'">'+m[1]+'<br><small class="muted">'+m[2]+'</small></button>';}).join('')+
     '<div class="row" id="he-qtyrow" style="display:'+(F.mode==='coche'?'block':'none')+'"><span>Compteur ×</span> <input type="number" id="he-qty" class="num" min="1" placeholder="—" value="'+(x&&x.qty||'')+'"><br><small class="muted">Quantité par touche (ex. 10 pompes). Vide = simple coche.</small></div>'+
     '<div class="row"><span>Bloc</span> <select id="he-bl">'+DB.blocks.filter(function(b){return b.t==='pill';}).map(function(b){return '<option value="'+b.id+'"'+((x?(x.bloc||'habitudes'):(pre||'habitudes'))===b.id?' selected':'')+'>'+esc((b.icon||'')+' '+b.name)+'</option>';}).join('')+'</select></div>'+
@@ -1053,7 +1054,9 @@ function chk(p,label,sub){return '<label class="ck"><input type="checkbox" data-
 var setPage=null;
 function setCard(t,inner){return '<div class="card"><h3>'+t+'</h3>'+inner+'</div>';}
 function modChk(ids){return ids.map(function(k){var m=find(MODS,function(x){return x[0]===k;});return m?chk('modules.'+k,'Module « '+m[1]+' » actif'):'';}).join('');}
-function blkTitle(b){return esc(b.icon||(b.t==='sleep'?'🌙':'▫'))+' '+esc(b.name);}
+function blkIcon(b){return b.icon==='▫'?'':(b.icon||'');}
+function blkTitle(b){var i=blkIcon(b)||(b.t==='sleep'?'🌙':'');return (i?esc(i)+' ':'')+esc(b.name);}
+function blkBi(b){var i=blkIcon(b);return '<i class="bi'+(i?'':' bt')+'" title="'+esc(b.name)+'">'+esc(i||b.name)+'</i>';}
 function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'habitudes')===b.id;}),fl=activeFields().filter(function(f){return f.bloc===b.id;});return [hs,fl];}
 function setMenu(){
   var h='<h2>Réglages</h2><div class="card">',n=DB.blocks.length;
@@ -1210,7 +1213,7 @@ var ACT={
   habMode:function(el){F.mode=el.getAttribute('data-m');var b=document.querySelectorAll('[data-act="habMode"]');
     for(var i=0;i<b.length;i++)b[i].className='big'+(b[i].getAttribute('data-m')===F.mode?' on':'');
     $('he-minrow').style.display=(F.mode==='minuterie'||F.mode==='minimum')?'block':'none';$('he-qtyrow').style.display=F.mode==='coche'?'block':'none';},
-  habIcon:function(el){F.icon=el.getAttribute('data-i');habSug();},
+  habIcon:function(el){var i=el.getAttribute('data-i');F.icon=(F.icon===i)?'':i;habSug();},
   habSave:function(){var n=trim($('he-n').value);if(!n){toast('Donne un nom');return;}
     var m=parseInt($('he-min').value,10);m=isNaN(m)||m<1?10:m;
     var x=F.id?byId(DB.habits,F.id):find(DB.habits,function(h){return norm(h.name)===norm(n);});
@@ -1294,11 +1297,11 @@ var ACT={
   blkMove:function(el){var id=el.getAttribute('data-id'),d=+el.getAttribute('data-d'),i=-1;DB.blocks.forEach(function(b,k){if(b.id===id)i=k;});var j=i+d;if(i<0||j<0||j>=DB.blocks.length)return;var t=DB.blocks[i];DB.blocks[i]=DB.blocks[j];DB.blocks[j]=t;save();render();},
   blkNew:function(){blkForm(null);},
   blkEdit:function(el){blkForm(byId(DB.blocks,el.getAttribute('data-id')));},
-  blkIcon:function(el){$('bk-i').value=el.getAttribute('data-i');},
+  blkIcon:function(el){var i=el.getAttribute('data-i'),f=$('bk-i');f.value=(f.value===i)?'':i;[].forEach.call(document.querySelectorAll('#bk-ics .chip'),function(c){c.classList.toggle('on',c.getAttribute('data-i')===f.value);});},
   blkSave:function(){var n=trim($('bk-n').value),ic=trim($('bk-i').value);if(!n){toast('Donne un nom');return;}
     var b=F&&F.bid?byId(DB.blocks,F.bid):null;
     if(!b){b={id:uid(),t:'pill',custom:1};DB.blocks.push(b);}
-    b.name=n;b.icon=ic||'▫';if($('bk-h'))b.hidden=$('bk-h').checked;save();F=null;closeModal(true);render();toast('Bloc enregistré');},
+    b.name=n;b.icon=ic;if($('bk-h'))b.hidden=$('bk-h').checked;save();F=null;closeModal(true);render();toast('Bloc enregistré');},
   blkDel:function(){var b=byId(DB.blocks,F.bid);if(!b||!b.custom)return;if(!confirm('Supprimer ce bloc ? Ses habitudes et champs passent dans « Habitudes ».'))return;
     DB.habits.forEach(function(h){if(h.bloc===b.id)h.bloc='habitudes';});DB.fields.forEach(function(f){if(f.bloc===b.id)f.bloc='habitudes';});
     DB.blocks=DB.blocks.filter(function(x){return x.id!==b.id;});save();F=null;setPage=null;closeModal(true);render();},
