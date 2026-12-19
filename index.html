@@ -1023,7 +1023,7 @@ function renderSettings(){
   var fs=DB.settings.focus,h='<h2>Réglages</h2>';
   h+='<div class="card"><h3>Cet appareil</h3>'+chk('saisieSeule','Mode saisie seule','Masque l’onglet Analyses ici. Réglage propre à cet appareil, jamais écrasé par un import.')+'</div>';
   h+='<div class="card"><h3>Blocs de la page principale</h3>';
-  DB.blocks.forEach(function(b,i){h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="blkEdit" data-id="'+b.id+'">'+esc(b.icon||'▫')+' '+esc(b.name)+(b.hidden?' <small class="muted">(masqué)</small>':'')+'</span>'+
+  DB.blocks.forEach(function(b,i){h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="blkEdit" data-id="'+b.id+'">'+esc(b.icon||(b.t==='sleep'?'🌙':'▫'))+' '+esc(b.name)+(b.hidden?' <small class="muted">(masqué)</small>':'')+'</span>'+
     '<button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="-1"'+(i===0?' disabled':'')+'>↑</button><button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="1"'+(i===DB.blocks.length-1?' disabled':'')+'>↓</button><button class="rm" data-act="blkEdit" data-id="'+b.id+'">✎</button></div>';});
   h+='<button class="btn2 wide" data-act="blkNew">+ Nouveau bloc</button><p class="muted small">Touche ✎ pour renommer, changer l’icône, masquer ou supprimer un bloc créé. Un bloc créé accueille des habitudes (pastilles) et des champs perso (échelles, nombres, oui / non).</p></div>';
   h+='<div class="card"><h3>Modules</h3>'+MODS.map(function(m){return chk('modules.'+m[0],m[1]);}).join('')+'<p class="muted small">Un module désactivé est masqué, ses données sont conservées.</p></div>';
