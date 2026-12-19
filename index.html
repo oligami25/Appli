@@ -537,7 +537,7 @@ function sleepSave(){
 }
 var HAB_MAX=8;
 function cornerBtn(act,attrs,t){return '<button class="cor" data-act="'+act+'" '+attrs+' title="'+t+'">⤢</button>';}
-function blkSkin(x,b){if(!x)return x;if(b.t==='sleep')return b.bare?x:x.replace('<div class="sr">','<div class="sr">'+blkBi(b));
+function blkSkin(x,b){if(!x)return x;if(b.t==='sleep')return (b.bare||!blkIcon(b))?x:x.replace('<div class="sr">','<div class="sr">'+blkBi(b));
   return x.replace(/<i class="bi" title="[^"]*">[^<]*<\/i>/,blkBi(b));}
 function cfVal(fid,day){var l=DB.entries.filter(function(e){return e.type==='custom'&&e.fieldId===fid&&dayKey(e.t)===day;}).sort(function(a,b){return b.t-a.t;});return l.length?l[0].val:null;}
 function fieldsHtml(bloc){
@@ -1066,7 +1066,7 @@ var setPage=null;
 function setCard(t,inner){return '<div class="card"><h3>'+t+'</h3>'+inner+'</div>';}
 function modChk(ids){return ids.map(function(k){var m=find(MODS,function(x){return x[0]===k;});return m?chk('modules.'+k,'Module « '+m[1]+' » actif'):'';}).join('');}
 function blkIcon(b){return b.icon==='▫'?'':(b.icon||'');}
-function blkTitle(b){var i=blkIcon(b)||(b.t==='sleep'?'🌙':'');return (i?esc(i)+' ':'')+esc(b.name);}
+function blkTitle(b){var i=blkIcon(b);return (i?esc(i)+' ':'')+esc(b.name);}
 function blkBi(b){if(b.bare)return '';var i=blkIcon(b);return '<i class="bi'+(i?'':' bt')+'" title="'+esc(b.name)+'">'+esc(i||b.name)+'</i>';}
 function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'habitudes')===b.id;}),fl=activeFields().filter(function(f){return f.bloc===b.id;});return [hs,fl];}
 function setMenu(){
