@@ -406,8 +406,15 @@ function render(){
   else if(view==='progrun')h=renderProgRun();
   else if(view==='progtest')h=renderProgTest();
   else h=renderSettings();
-  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();
+  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();histSync();
 }
+var HS=[{v:'journal',p:null}],HI=0,HPOP=false;
+function histSync(){
+  if(HPOP)return;var c=HS[HI];if(c.v===view&&c.p===setPage)return;
+  HS=HS.slice(0,HI+1);HS.push({v:view,p:setPage});HI++;
+  try{history.pushState({app:1,i:HI},'');}catch(e){}
+}
+function histBack(v,p){var q=HS[HI-1];if(HI>0&&q&&q.v===v&&q.p===(p||null)){try{history.back();return true;}catch(e){}}return false;}
 function topBar(){
   if(view==='journal')return '';
   var h='<div class="top">'+(view!=='journal'?(view==='settings'&&setPage?'<button class="bk" data-act="setBack">‹ Réglages</button>':'<button class="bk" data-act="nav" data-v="'+(view==='progrun'||view==='progtest'?'prog':'journal')+'">‹ '+(view==='progrun'||view==='progtest'?'Programme':'Journal')+'</button>'):'')+'<span class="sp"></span>';
@@ -1160,8 +1167,8 @@ var ACT={
       var j=-1;PTEST.forEach(function(m,x){if(m[0]===PT.act)j=x;});if(j<PTEST.length-1)ptActive(PTEST[j+1][0]);return;}
     var t0=Date.now();clk.textContent='0:00';PT.w={t0:t0,iv:setInterval(function(){clk.textContent=mmss((Date.now()-t0)/1000);},250)};btn.textContent='■ Stop';},
   setGo:function(el){setPage=el.getAttribute('data-p');render();window.scrollTo(0,0);},
-  setBack:function(){setPage=null;render();window.scrollTo(0,0);},
-  nav:function(el){view=el.getAttribute('data-v');if(view==='settings')setPage=null;if(view==='journal')curDay=today();render();window.scrollTo(0,0);},
+  setBack:function(){if(histBack('settings',null))return;setPage=null;render();window.scrollTo(0,0);},
+  nav:function(el){var nv=el.getAttribute('data-v');if(el.className==='bk'&&histBack(nv,null))return;view=nv;if(view==='settings')setPage=null;if(view==='journal')curDay=today();render();window.scrollTo(0,0);},
   day:function(el){curDay=shiftDay(curDay,+el.getAttribute('data-n'));render();},
   today:function(){curDay=today();render();},
   habit:function(el){var id=el.getAttribute('data-id'),x=byId(DB.habits,id),day=el.getAttribute('data-day')==='today'?today():curDay;
@@ -1343,7 +1350,16 @@ document.addEventListener('contextmenu',function(e){var el=e.target;while(el&&el
 document.addEventListener('visibilitychange',onVis,false);
 document.addEventListener('webkitvisibilitychange',onVis,false);
 $('focusrun').addEventListener('click',medTap,false);
-window.addEventListener('popstate',function(){if(RUN&&RUN.med)finishMed();},false);
+try{history.replaceState({app:1,i:0},'');}catch(e){}
+window.addEventListener('popstate',function(ev){
+  if(RUN&&RUN.med){finishMed();return;}
+  var st=ev.state;if(!st||st.app!==1||HS[st.i]==null)return;
+  var t=HS[st.i];
+  if(view==='progrun'&&t.v!=='progrun'){if(P&&P.stage!=='end'&&!confirm('Quitter la séance ? Ce qui est fait ne sera pas enregistré.')){try{history.pushState({app:1,i:HI},'');}catch(e){}return;}progClear();P=null;}
+  if(F){try{closeModal(true);}catch(e){}F=null;}
+  HI=st.i;view=t.v;setPage=t.p;if(view==='journal')curDay=today();
+  HPOP=true;try{render();}finally{HPOP=false;}window.scrollTo(0,0);
+},false);
 $('focusrun').addEventListener('touchstart',onRunTouch,false);
 $('focusrun').addEventListener('mousedown',onRunTouch,false);
 
