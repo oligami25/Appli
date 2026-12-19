@@ -217,6 +217,9 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 .blr .bn{-webkit-box-flex:1;flex:1;font-size:16px}
 .blr.off .bn{opacity:.55}
 .habs{margin:4px 0 8px}
+@media (prefers-color-scheme: dark){.blr{border-bottom-color:#34312d}}
+.sleep .sr>.bi{font-style:normal;flex:0 0 28px;width:28px;height:40px;line-height:40px;align-self:flex-end;text-align:center;overflow:hidden}
+.sleep .sr>.bi.bt{flex:0 0 auto;width:auto;max-width:56px;font-size:11px;line-height:1.1;padding-right:4px;align-self:flex-end;height:40px;display:flex;align-items:center}
 .em{display:inline-block;font-size:22px!important;line-height:1;font-style:normal;vertical-align:middle}
 .blk .chip .em,.sleep .em,.top .em{font-size:22px}
 .blk .bi.bt{font-size:12px;width:auto;max-width:62px;flex:0 0 auto;line-height:1.15;padding-right:8px;word-break:break-word;align-self:center}
@@ -278,7 +281,7 @@ function defaultAssoc(){
   CATS.forEach(function(a){r[a[0]]={};CATS.forEach(function(b){r[a[0]][b[0]]=(m[a[0]]&&m[a[0]][b[0]])||(m[b[0]]&&m[b[0]][a[0]])||'oui';});});
   return r;
 }
-var BLK_DEF=[{id:'sommeil',name:'Sommeil',t:'sleep'},{id:'habitudes',name:'Habitudes',icon:'🌱',t:'pill'},{id:'quotidien',name:'Quotidien',icon:'🚿',t:'pill'},{id:'repas',name:'Repas',icon:'🍽️',t:'meal'},{id:'programme',name:'Programme',icon:'💪',t:'prog'},{id:'etat',name:'État',icon:'🙂',t:'state'}];
+var BLK_DEF=[{id:'sommeil',name:'Sommeil',t:'sleep',bare:true},{id:'habitudes',name:'Habitudes',icon:'🌱',t:'pill'},{id:'quotidien',name:'Quotidien',icon:'🚿',t:'pill'},{id:'repas',name:'Repas',icon:'🍽️',t:'meal'},{id:'programme',name:'Programme',icon:'💪',t:'prog'},{id:'etat',name:'État',icon:'🙂',t:'state'}];
 function blkCopy(){return BLK_DEF.map(function(b){var o={};for(var k in b)o[k]=b[k];return o;});}
 function defaultDB(){
   var m={};MODS.forEach(function(x){m[x[0]]=x[0]!=='perso';});
@@ -295,7 +298,7 @@ function upgrade(db){
   for(k in d.settings.focus){if(db.settings.focus[k]===undefined)db.settings.focus[k]=d.settings.focus[k];}
   db.entries.forEach(function(e){if(e.type==='meal'&&e.mode==='cuit')delete e.assoc;});
   BLK_DEF.forEach(function(b){if(!find(db.blocks,function(x){return x.id===b.id;})){var o={};for(var k in b)o[k]=b[k];db.blocks.push(o);}});
-  db.blocks.forEach(function(b){if(b.icon==='▫')b.icon='';if(b.icon==='🍽')b.icon='🍽️';if(b.icon==='◐')b.icon='🙂';});
+  db.blocks.forEach(function(b){if(b.t==='sleep'&&b.bare===undefined)b.bare=true;if(b.icon==='▫')b.icon='';if(b.icon==='🍽')b.icon='🍽️';if(b.icon==='◐')b.icon='🙂';});
   db.v=4;
   return db;
 }
@@ -416,7 +419,7 @@ function render(){
   else if(view==='progrun')h=renderProgRun();
   else if(view==='progtest')h=renderProgTest();
   else h=renderSettings();
-  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();if(view==='journal')emoWrap($('main'));histSync();
+  $('main').innerHTML=topBar()+h;renderNav();lumRefresh();if(view==='journal'||view==='settings')emoWrap($('main'));histSync();
 }
 var HS=[{v:'journal',p:null}],HI=0,HPOP=false;
 function histSync(){
@@ -534,7 +537,7 @@ function sleepSave(){
 }
 var HAB_MAX=8;
 function cornerBtn(act,attrs,t){return '<button class="cor" data-act="'+act+'" '+attrs+' title="'+t+'">⤢</button>';}
-function blkSkin(x,b){if(!x||b.t==='sleep')return x;
+function blkSkin(x,b){if(!x)return x;if(b.t==='sleep')return b.bare?x:x.replace('<div class="sr">','<div class="sr">'+blkBi(b));
   return x.replace(/<i class="bi" title="[^"]*">[^<]*<\/i>/,blkBi(b));}
 function cfVal(fid,day){var l=DB.entries.filter(function(e){return e.type==='custom'&&e.fieldId===fid&&dayKey(e.t)===day;}).sort(function(a,b){return b.t-a.t;});return l.length?l[0].val:null;}
 function fieldsHtml(bloc){
@@ -842,7 +845,7 @@ function blkForm(b){
   F={type:'block',bid:b?b.id:null};
   var ic=['🌱','🚿','🧼','💊','🏃','📚','🧠','🍎','💧','☕','😴','🧘','🛒','🐶','🏠','💼'];
   modal('<h3>'+(b?'Bloc':'Nouveau bloc')+'</h3><input type="text" id="bk-n" placeholder="Nom (ex. : Hygiène)" value="'+esc(b?b.name:'')+'">'+
-    (b&&b.t==='sleep'?'':'<input type="hidden" id="bk-i" value="'+esc(b?blkIcon(b):'')+'"><div id="bk-ics">'+ic.map(function(i){return '<button class="chip'+(b&&blkIcon(b)===i?' on':'')+'" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div><label class="ck"><input type="checkbox" id="bk-b"'+(b&&b.bare?' checked':'')+'>Ni icône ni nom sur la page principale</label>')+
+    ('<input type="hidden" id="bk-i" value="'+esc(b?blkIcon(b):'')+'"><div id="bk-ics">'+ic.map(function(i){return '<button class="chip'+(b&&blkIcon(b)===i?' on':'')+'" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div><label class="ck"><input type="checkbox" id="bk-b"'+(b&&b.bare?' checked':'')+'>Ni icône ni nom sur la page principale</label>')+
     (b?'<label class="ck"><input type="checkbox" id="bk-h"'+(b.hidden?' checked':'')+'>Masquer ce bloc de la page principale</label>':'')+
     saveBtn('blkSave')+(b&&b.custom?'<button class="btn2 wide danger" data-act="blkDel">Supprimer ce bloc</button>':''));
 }
@@ -1305,7 +1308,7 @@ var ACT={
   blkMove:function(el){var id=el.getAttribute('data-id'),d=+el.getAttribute('data-d'),i=-1;DB.blocks.forEach(function(b,k){if(b.id===id)i=k;});var j=i+d;if(i<0||j<0||j>=DB.blocks.length)return;var t=DB.blocks[i];DB.blocks[i]=DB.blocks[j];DB.blocks[j]=t;save();render();},
   blkNew:function(){blkForm(null);},
   blkEdit:function(el){blkForm(byId(DB.blocks,el.getAttribute('data-id')));},
-  blkIcon:function(el){var i=el.getAttribute('data-i'),f=$('bk-i');f.value=(f.value===i)?'':i;[].forEach.call(document.querySelectorAll('#bk-ics .chip'),function(c){c.classList.toggle('on',c.getAttribute('data-i')===f.value);});},
+  blkIcon:function(el){var i=el.getAttribute('data-i'),f=$('bk-i');f.value=(f.value===i)?'':i;if(f.value&&$('bk-b'))$('bk-b').checked=false;[].forEach.call(document.querySelectorAll('#bk-ics .chip'),function(c){c.classList.toggle('on',c.getAttribute('data-i')===f.value);});},
   blkSave:function(){var n=trim($('bk-n').value),ic=trim($('bk-i').value);if(!n){toast('Donne un nom');return;}
     var b=F&&F.bid?byId(DB.blocks,F.bid):null;
     if(!b){b={id:uid(),t:'pill',custom:1};DB.blocks.push(b);}
