@@ -1084,7 +1084,7 @@ var ACT={
     if(ex)delEntry(ex.id);else addEntry({type:'habit',habitId:id,t:tFrom(day,day===today()?hm(Date.now()):'12:00')});render();},
   habMinus:function(el){var id=el.getAttribute('data-id'),day=el.getAttribute('data-day')==='today'?today():curDay,l=habitList(id,day);
     if(!l.length)return;delEntry(l[l.length-1].id);try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}render();},
-  slLum:function(){if(LP.sup){LP.sup=false;return;}var v=DB.settings.lumView==='so'?'so':'lu',cb=$(v==='lu'?'sl-lu':'sl-so');cb.checked=!cb.checked;lumRefresh();sleepSave();},
+  slLum:function(){if(LP.sup){LP.sup=false;return;}var v=DB.settings.lumView==='so'?'so':'lu',cb=$(v==='lu'?'sl-lu':'sl-so');cb.checked=!cb.checked;if(cb.checked)$(v==='lu'?'sl-so':'sl-lu').checked=false;lumRefresh();sleepSave();},
   lumSwitch:function(){DB.settings.lumView=DB.settings.lumView==='so'?'lu':'so';save();lumRefresh();try{if(navigator.vibrate)navigator.vibrate(30);}catch(e){}},
   slClear:function(){if(confirm('Effacer le sommeil de cette nuit ?')){var e=findSleep(curDay);if(e)delEntry(e.id);render();}},
   hRun:function(el){hRun(el.getAttribute('data-id'));},
