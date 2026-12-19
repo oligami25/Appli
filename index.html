@@ -211,6 +211,12 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 .sleep .slc.n{-webkit-box-flex:0!important;flex:0 0 40px!important}
 .sleep .slc.n{padding-right:0}
 .sleep .slc{margin-bottom:2px}
+.blr{display:-webkit-box;display:flex;-webkit-box-align:center;align-items:center;padding:4px 0;border-bottom:1px solid #e6e1d8}
+.blr .bn{-webkit-box-flex:1;flex:1;font-size:16px}
+.blr.off .bn{opacity:.55}
+.blr .rm{float:none;font-size:18px;padding:6px 10px}
+.cfl{display:-webkit-inline-box;display:inline-flex;-webkit-box-align:center;align-items:center;font-size:13px;margin:2px 6px 2px 0}
+.cfl select,.cfl input{margin-left:4px;height:34px;width:56px;font-size:15px}
 </style>
 </head>
 <body>
@@ -263,9 +269,11 @@ function defaultAssoc(){
   CATS.forEach(function(a){r[a[0]]={};CATS.forEach(function(b){r[a[0]][b[0]]=(m[a[0]]&&m[a[0]][b[0]])||(m[b[0]]&&m[b[0]][a[0]])||'oui';});});
   return r;
 }
+var BLK_DEF=[{id:'sommeil',name:'Sommeil',t:'sleep'},{id:'habitudes',name:'Habitudes',icon:'🌱',t:'pill'},{id:'quotidien',name:'Quotidien',icon:'🚿',t:'pill'},{id:'repas',name:'Repas',icon:'🍽',t:'meal'},{id:'programme',name:'Programme',icon:'💪',t:'prog'},{id:'etat',name:'État',icon:'◐',t:'state'}];
+function blkCopy(){return BLK_DEF.map(function(b){var o={};for(var k in b)o[k]=b[k];return o;});}
 function defaultDB(){
   var m={};MODS.forEach(function(x){m[x[0]]=x[0]!=='perso';});
-  return {v:1,entries:[],foods:[],habits:[],fields:[],deleted:{},assoc:defaultAssoc(),
+  return {v:1,entries:[],foods:[],habits:[],fields:[],blocks:blkCopy(),deleted:{},assoc:defaultAssoc(),
     quotes:['Ce qui est flexible est appréciable, et ce qui est appréciable est durable.'],
     settings:{modules:m,showStatus:false,reportDot:true,saisieSeule:false,sleepCycle:'0',streakWarn:true,streakMark:true,showQuotes:true,
       focus:{cancelOnLeave:false,cancelOnTouch:false,signal:'vibration',garden:true,keepFailed:false,wake:true,intervalOn:true,intervalMin:'30'}}};
@@ -277,6 +285,7 @@ function upgrade(db){
   for(k in d.settings.modules){if(db.settings.modules[k]===undefined)db.settings.modules[k]=d.settings.modules[k];}
   for(k in d.settings.focus){if(db.settings.focus[k]===undefined)db.settings.focus[k]=d.settings.focus[k];}
   db.entries.forEach(function(e){if(e.type==='meal'&&e.mode==='cuit')delete e.assoc;});
+  BLK_DEF.forEach(function(b){if(!find(db.blocks,function(x){return x.id===b.id;})){var o={};for(var k in b)o[k]=b[k];db.blocks.push(o);}});
   db.v=4;
   return db;
 }
@@ -502,14 +511,29 @@ function sleepSave(){
 }
 var HAB_MAX=8;
 function cornerBtn(act,attrs,t){return '<button class="cor" data-act="'+act+'" '+attrs+' title="'+t+'">⤢</button>';}
+function blkSkin(x,b){if(!x||b.t==='sleep')return x;
+  return x.replace(/<i class="bi" title="[^"]*">[^<]*<\/i>/,'<i class="bi" title="'+esc(b.name)+'">'+esc(b.icon||'▫')+'</i>');}
+function cfVal(fid,day){var l=DB.entries.filter(function(e){return e.type==='custom'&&e.fieldId===fid&&dayKey(e.t)===day;}).sort(function(a,b){return b.t-a.t;});return l.length?l[0].val:null;}
+function fieldsHtml(bloc){
+  var h='';activeFields().filter(function(f){return f.bloc===bloc;}).forEach(function(f){var v=cfVal(f.id,curDay),i,o;
+    if(f.kind==='scale'){o='<option value="">--</option>';for(i=1;i<=10;i++)o+='<option value="'+i+'"'+(v===i?' selected':'')+'>'+i+'</option>';h+='<label class="cfl">'+esc(f.name)+'<select data-cf="'+f.id+'">'+o+'</select></label>';}
+    else if(f.kind==='num')h+='<label class="cfl">'+esc(f.name)+'<input type="number" step="any" class="num" data-cf="'+f.id+'" value="'+(v!=null?v:'')+'"></label>';
+    else h+='<button class="chip'+(v===1?' on':'')+'" data-act="cfTog" data-id="'+f.id+'">'+esc(f.name)+'</button>';});
+  return h;}
+function cfSet(fid,v){
+  var l=DB.entries.filter(function(e){return e.type==='custom'&&e.fieldId===fid&&dayKey(e.t)===curDay;});
+  l.forEach(function(e){delEntry(e.id);});
+  if(v!=null)addEntry({type:'custom',fieldId:fid,val:v,t:tFrom(curDay,curDay===today()?hm(Date.now()):'12:00')});}
 function habitsBlock(hs,bloc){
-  bloc=bloc||'habitudes';hs=hs.filter(function(x){return (x.bloc||'habitudes')===bloc;});
-  if(!hs.length)return '';
-  hs=hs.filter(function(x){return !x.ch||chInfo(x).state==='cours';});
-  if(!hs.length)return '';
-  var h='<div class="blk"><i class="bi" title="'+(bloc==='quotidien'?'Quotidien':'Habitudes')+'">'+(bloc==='quotidien'?'🚿':'🌱')+'</i><div class="bc habits">';
+  bloc=bloc||'habitudes';var bd=find(DB.blocks,function(x){return x.id===bloc;})||{name:'Habitudes',icon:'🌱'};
+  hs=hs.filter(function(x){return (x.bloc||'habitudes')===bloc;}).filter(function(x){return !x.ch||chInfo(x).state==='cours';});
+  var fh=fieldsHtml(bloc);
+  if(!hs.length&&!fh&&!bd.custom)return '';
+  var h='<div class="blk"><i class="bi" title="'+esc(bd.name)+'">'+esc(bd.icon||'▫')+'</i><div class="bc habits">';
   hs.slice(0,HAB_MAX).forEach(function(x){h+=habChip(x);});
   if(hs.length>HAB_MAX)h+='<button class="chip" data-act="nav" data-v="settings">+ '+(hs.length-HAB_MAX)+'</button>';
+  h+=fh;
+  if(!hs.length&&!fh)h+='<button class="chip" data-act="habNewIn" data-b="'+bloc+'">＋ Ajouter</button>';
   return h+'</div></div>';
 }
 function mealBlock(){
@@ -557,8 +581,13 @@ function renderJournal(){
   h+='<div class="daynav"><button data-act="day" data-n="-1">‹</button><span>'+(curDay===today()?'Auj. · ':'')+dayLabel(curDay)+'</span><button data-act="day" data-n="1">›</button><i class="sp"></i>'+dayCount()+(DB.settings.saisieSeule?'':'<button class="ic" data-act="nav" data-v="stats" title="Analyses">📊</button>')+'<button class="ic" data-act="nav" data-v="settings" title="Réglages">⚙</button></div>';
   if(curDay!==today())h+='<div class="center"><a data-act="today">Revenir à aujourd’hui</a></div>';
   var hs=mod('habitudes')?activeHabits():[];
-  if(mod('sommeil'))h+=sleepBlock();
-  h+=habitsBlock(hs,'habitudes')+habitsBlock(hs,'quotidien')+mealBlock()+progBlock()+stateBlock();
+  DB.blocks.forEach(function(b){if(b.hidden)return;var x='';
+    if(b.t==='sleep'){if(mod('sommeil'))x=sleepBlock();}
+    else if(b.t==='pill')x=habitsBlock(hs,b.id);
+    else if(b.t==='meal')x=mealBlock();
+    else if(b.t==='prog')x=progBlock();
+    else if(b.t==='state')x=stateBlock();
+    h+=blkSkin(x,b);});
   h+='<button class="fab" data-act="plus">+</button>';
   return h;
 }
@@ -786,13 +815,21 @@ function openFood(id){
 var RUN=null,runTimer=null,audioCtx=null,wakeLock=null,runGrace=0;
 try{RUN=JSON.parse(localStorage.getItem(LSRUN)||'null');}catch(e){RUN=null;}
 function plantFor(t){var h=new Date(t).getHours();return h<11?'🌿':(h<17?'🌳':'🌸');}
-function habForm(x){
+function blkForm(b){
+  F={type:'block',bid:b?b.id:null};
+  var ic=['🌱','🚿','🧼','💊','🏃','📚','🧠','🍎','💧','☕','😴','🧘','🛒','🐶','🏠','💼'];
+  modal('<h3>'+(b?'Bloc':'Nouveau bloc')+'</h3><input type="text" id="bk-n" placeholder="Nom (ex. : Hygiène)" value="'+esc(b?b.name:'')+'">'+
+    (b&&b.t==='sleep'?'':'<div class="row"><span>Icône</span> <input type="text" id="bk-i" class="num" maxlength="4" style="width:70px;text-align:center" value="'+esc(b?(b.icon||''):'🌱')+'"></div><div>'+ic.map(function(i){return '<button class="chip" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div>')+
+    (b?'<label class="ck"><input type="checkbox" id="bk-h"'+(b.hidden?' checked':'')+'>Masquer ce bloc de la page principale</label>':'')+
+    saveBtn('blkSave')+(b&&b.custom?'<button class="btn2 wide danger" data-act="blkDel">Supprimer ce bloc</button>':''));
+}
+function habForm(x,pre){
   F={type:'habit',id:x?x.id:null,mode:x?habitMode(x):'coche'};
   var modes=[['coche','✓ À cocher','Une simple coche, ex. : 20 pompes'],['minuterie','⏳ Minuterie','Cochée seulement quand le temps est écoulé'],['chrono','⏱ Chrono libre','Le temps monte, tu arrêtes quand tu veux'],['minimum','🧘 Minimum','Validée après un temps minimum, le chrono continue ; touche l’écran pour compter les pensées']];
   modal('<h3>'+(x?'Habitude':'Nouvelle habitude')+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Comment la valider ?</p>'+
     modes.map(function(m){return '<button class="big'+(F.mode===m[0]?' on':'')+'" data-act="habMode" data-m="'+m[0]+'">'+m[1]+'<br><small class="muted">'+m[2]+'</small></button>';}).join('')+
     '<div class="row" id="he-qtyrow" style="display:'+(F.mode==='coche'?'block':'none')+'"><span>Compteur ×</span> <input type="number" id="he-qty" class="num" min="1" placeholder="—" value="'+(x&&x.qty||'')+'"><br><small class="muted">Quantité par touche (ex. 10 pompes). Vide = simple coche.</small></div>'+
-    '<div class="row"><span>Bloc</span> <select id="he-bl"><option value="habitudes"'+(!x||!x.bloc||x.bloc==='habitudes'?' selected':'')+'>🌱 Habitudes</option><option value="quotidien"'+(x&&x.bloc==='quotidien'?' selected':'')+'>🚿 Quotidien (douche, rasage…)</option></select></div>'+
+    '<div class="row"><span>Bloc</span> <select id="he-bl">'+DB.blocks.filter(function(b){return b.t==='pill';}).map(function(b){return '<option value="'+b.id+'"'+((x?(x.bloc||'habitudes'):(pre||'habitudes'))===b.id?' selected':'')+'>'+esc((b.icon||'')+' '+b.name)+'</option>';}).join('')+'</select></div>'+
     '<div class="row"><span>Défi</span> <select id="he-ch"><option value="0">Aucun</option>'+[[7,'1 semaine, sans trou'],[30,'1 mois, avec marge'],[365,'1 an, avec marge']].map(function(o){return '<option value="'+o[0]+'"'+(x&&x.ch&&x.ch.len===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br><small class="muted">Le défi commence aujourd’hui. Marge : un jour manqué toléré, jamais deux de suite.</small></div>'+
     '<div class="row" id="he-minrow" style="display:'+(F.mode==='minuterie'||F.mode==='minimum'?'block':'none')+'"><span>Durée</span> <input type="number" id="he-min" class="num" min="1" value="'+(x&&x.min||10)+'"> min</div>'+saveBtn('habSave')+
     (x?'<button class="btn2 wide danger" data-act="habDel" data-id="'+x.id+'">Retirer cette habitude</button>':''));
@@ -985,6 +1022,10 @@ function chk(p,label,sub){return '<label class="ck"><input type="checkbox" data-
 function renderSettings(){
   var fs=DB.settings.focus,h='<h2>Réglages</h2>';
   h+='<div class="card"><h3>Cet appareil</h3>'+chk('saisieSeule','Mode saisie seule','Masque l’onglet Analyses ici. Réglage propre à cet appareil, jamais écrasé par un import.')+'</div>';
+  h+='<div class="card"><h3>Blocs de la page principale</h3>';
+  DB.blocks.forEach(function(b,i){h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="blkEdit" data-id="'+b.id+'">'+esc(b.icon||'▫')+' '+esc(b.name)+(b.hidden?' <small class="muted">(masqué)</small>':'')+'</span>'+
+    '<button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="-1"'+(i===0?' disabled':'')+'>↑</button><button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="1"'+(i===DB.blocks.length-1?' disabled':'')+'>↓</button><button class="rm" data-act="blkEdit" data-id="'+b.id+'">✎</button></div>';});
+  h+='<button class="btn2 wide" data-act="blkNew">+ Nouveau bloc</button><p class="muted small">Touche ✎ pour renommer, changer l’icône, masquer ou supprimer un bloc créé. Un bloc créé accueille des habitudes (pastilles) et des champs perso (échelles, nombres, oui / non).</p></div>';
   h+='<div class="card"><h3>Modules</h3>'+MODS.map(function(m){return chk('modules.'+m[0],m[1]);}).join('')+'<p class="muted small">Un module désactivé est masqué, ses données sont conservées.</p></div>';
   h+='<div class="card"><h3>Sommeil</h3>'+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p></div>';
   h+='<div class="card"><h3>Affichage</h3>'+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+chk('reportDot','Point discret quand un état des lieux est prêt','Actif à partir de l’étape 2.')+'</div>';
@@ -1000,7 +1041,7 @@ function renderSettings(){
   h+='<textarea id="qt-n" rows="2" placeholder="Nouvelle citation"></textarea><button class="btn sm" data-act="quoteAdd">Ajouter</button></div>';
   h+='<div class="card"><h3>Champs perso</h3>';
   activeFields().forEach(function(x){h+='<div class="kv"><span>'+esc(x.name)+' <small class="muted">'+({scale:'échelle 1-10',bool:'oui / non',num:'nombre'})[x.kind]+'</small></span><button class="rm" data-act="fieldDel" data-id="'+x.id+'">✕</button></div>';});
-  h+='<div class="row"><input type="text" id="cf-n" placeholder="Nom (ex. : poids, temps d’écran)"></div>'+selHtml('cf-k','Type',[['scale','Échelle 1-10'],['bool','Oui / non'],['num','Nombre']],'scale')+'<button class="btn sm" data-act="fieldAdd">Ajouter</button>'+(mod('perso')?'':'<p class="muted small">Active le module « Champs perso » pour les saisir.</p>')+'</div>';
+  h+='<div class="row"><input type="text" id="cf-n" placeholder="Nom (ex. : poids, temps d’écran)"></div>'+selHtml('cf-k','Type',[['scale','Échelle 1-10'],['bool','Oui / non'],['num','Nombre']],'scale')+selHtml('cf-b','Afficher dans le bloc',[['','Aucun (par le bouton +)']].concat(DB.blocks.filter(function(b){return b.t==='pill';}).map(function(b){return [b.id,(b.icon||'')+' '+b.name];})),'')+'<button class="btn sm" data-act="fieldAdd">Ajouter</button>'+(mod('perso')?'':'<p class="muted small">Active le module « Champs perso » pour les saisir.</p>')+'</div>';
   h+='<div class="card"><h3>Associations alimentaires</h3><div class="tablewrap"><table class="as"><tr><th></th>'+CATS.map(function(c){return '<th>'+CATS_SHORT[c[0]]+'</th>';}).join('')+'</tr>';
   CATS.forEach(function(a){h+='<tr><th>'+CATS_SHORT[a[0]]+'</th>';CATS.forEach(function(b){var v=DB.assoc[a[0]][b[0]];
     h+='<td class="lv-'+v+'"><select data-assoc="'+a[0]+'|'+b[0]+'">'+LVN.map(function(l){return '<option value="'+l+'"'+(l===v?' selected':'')+'>'+LVL[l]+'</option>';}).join('')+'</select></td>';});h+='</tr>';});
@@ -1031,7 +1072,8 @@ function mergeDB(inc){
     return map;
   }
   var fm=mergeList(DB.foods,inc.foods,function(f){return norm(f.name);},function(a,b){if(!a.cls&&b.cls)a.cls=b.cls;if(!a.cat&&b.cat)a.cat=b.cat;if(!a.manual&&b.manual)a.manual=b.manual;},true);
-  var hmap=mergeList(DB.habits,inc.habits,function(h){return norm(h.name);},function(a,b){if(!a.mode&&b.mode){a.mode=b.mode;a.min=b.min;}if(a.qty==null&&b.qty>0)a.qty=b.qty;},false);
+  var hmap=mergeList(DB.habits,inc.habits,function(h){return norm(h.name);},function(a,b){if(!a.mode&&b.mode){a.mode=b.mode;a.min=b.min;}if(a.qty==null&&b.qty>0)a.qty=b.qty;if(!a.bloc&&b.bloc)a.bloc=b.bloc;},false);
+  (inc.blocks||[]).forEach(function(b){if(!find(DB.blocks,function(x){return x.id===b.id;}))DB.blocks.push(b);});
   (inc.quotes||[]).forEach(function(q){if(!DB.quotes)DB.quotes=[];if(DB.quotes.indexOf(q)<0)DB.quotes.push(q);});
   var cmap=mergeList(DB.fields,inc.fields,function(f){return norm(f.name)+'|'+f.kind;},function(){},false);
   function M(m,id){return m[id]||id;}
@@ -1096,6 +1138,7 @@ var ACT={
   medClose:function(){try{if(history.state&&history.state.med){history.back();return;}}catch(e){}finishMed();},
   habEdit:function(el){habForm(byId(DB.habits,el.getAttribute('data-id')));},
   habNew:function(){habForm(null);},
+  habNewIn:function(el){habForm(null,el.getAttribute('data-b'));},
   habMode:function(el){F.mode=el.getAttribute('data-m');var b=document.querySelectorAll('[data-act="habMode"]');
     for(var i=0;i<b.length;i++)b[i].className='big'+(b[i].getAttribute('data-m')===F.mode?' on':'');
     $('he-minrow').style.display=(F.mode==='minuterie'||F.mode==='minimum')?'block':'none';$('he-qtyrow').style.display=F.mode==='coche'?'block':'none';},
@@ -1178,7 +1221,19 @@ var ACT={
     var md=$('hb-m').value,mi=parseInt($('hb-min').value,10);if(isNaN(mi)||mi<1)mi=10;
     var ex=find(DB.habits,function(h){return norm(h.name)===norm(n);});if(ex){ex.archived=false;ex.mode=md;ex.min=mi;}else DB.habits.push({id:uid(),name:n,mode:md,min:mi});save();render();toast('Habitude ajoutée');},
   habDel:function(el){if(!confirm('Retirer cette habitude ? Son historique est conservé.'))return;var h=byId(DB.habits,el.getAttribute('data-id'));if(h)h.archived=true;save();F=null;closeModal(true);render();},
-  fieldAdd:function(){var n=trim($('cf-n').value);if(!n)return;DB.fields.push({id:uid(),name:n,kind:$('cf-k').value});save();render();},
+  fieldAdd:function(){var n=trim($('cf-n').value);if(!n)return;var bl=$('cf-b').value;DB.fields.push({id:uid(),name:n,kind:$('cf-k').value,bloc:bl||null});save();render();},
+  blkMove:function(el){var id=el.getAttribute('data-id'),d=+el.getAttribute('data-d'),i=-1;DB.blocks.forEach(function(b,k){if(b.id===id)i=k;});var j=i+d;if(i<0||j<0||j>=DB.blocks.length)return;var t=DB.blocks[i];DB.blocks[i]=DB.blocks[j];DB.blocks[j]=t;save();render();},
+  blkNew:function(){blkForm(null);},
+  blkEdit:function(el){blkForm(byId(DB.blocks,el.getAttribute('data-id')));},
+  blkIcon:function(el){$('bk-i').value=el.getAttribute('data-i');},
+  blkSave:function(){var n=trim($('bk-n').value),ic=trim($('bk-i').value);if(!n){toast('Donne un nom');return;}
+    var b=F&&F.bid?byId(DB.blocks,F.bid):null;
+    if(!b){b={id:uid(),t:'pill',custom:1};DB.blocks.push(b);}
+    b.name=n;b.icon=ic||'▫';if($('bk-h'))b.hidden=$('bk-h').checked;save();F=null;closeModal(true);render();toast('Bloc enregistré');},
+  blkDel:function(){var b=byId(DB.blocks,F.bid);if(!b||!b.custom)return;if(!confirm('Supprimer ce bloc ? Ses habitudes et champs passent dans « Habitudes ».'))return;
+    DB.habits.forEach(function(h){if(h.bloc===b.id)h.bloc='habitudes';});DB.fields.forEach(function(f){if(f.bloc===b.id)f.bloc='habitudes';});
+    DB.blocks=DB.blocks.filter(function(x){return x.id!==b.id;});save();F=null;closeModal(true);render();},
+  cfTog:function(el){var id=el.getAttribute('data-id');cfSet(id,cfVal(id,curDay)===1?null:1);render();},
   fieldDel:function(el){if(!confirm('Retirer ce champ ? Son historique est conservé.'))return;var f=byId(DB.fields,el.getAttribute('data-id'));if(f)f.archived=true;save();render();},
   assocReset:function(){if(confirm('Rétablir le tableau d’origine ?')){DB.assoc=defaultAssoc();save();render();}},
   'export':function(){doExport();},
@@ -1202,6 +1257,7 @@ document.addEventListener('click',function(e){
 },false);
 function onInp(e){
   var t=e.target,a;if(!t||!t.getAttribute)return;
+  if(e.type==='change'&&t.getAttribute('data-cf')){var cv=t.value===''?null:+t.value;cfSet(t.getAttribute('data-cf'),isNaN(cv)?null:cv);return;}
   if(e.type==='change'&&t.getAttribute('data-st')){
     var k=t.getAttribute('data-st'),v=t.value?+t.value:null,now=nowT(),q=find(DB.entries,function(x){return x.type==='state'&&x.quick&&x[k]!=null&&dayKey(x.t)===curDay;});
     if(q){if(v==null)delEntry(q.id);else{q[k]=v;save();}}
