@@ -425,7 +425,7 @@ function icon(e){
 }
 function summary(e){
   var p=[];
-  if(e.type==='sleep'){if(e.dur!=null)p.push(fmtMin(e.dur));if(e.dur!=null&&e.onset)p.push('≈ '+Math.round(e.dur/cycleLen())+' cycles');else if(e.dur==null&&e.inBed!=null)p.push('au lit '+fmtMin(e.inBed));if(e.alarm)p.push('⏰');if(e.cat)p.push('🐱');if(e.lum)p.push('🕶️');if(e.sun)p.push('☀️');if(e.qual!=null)p.push('qualité '+e.qual);if(e.wake!=null)p.push(e.wake+' réveil'+(e.wake>1?'s':''));return 'Sommeil'+(p.length?' · '+p.join(' · '):'');}
+  if(e.type==='sleep'){if(e.dur!=null)p.push(fmtMin(e.dur));if(e.dur!=null&&e.onset)p.push('≈ '+Math.round(e.dur/cycleLen())+' cycles');else if(e.dur==null&&e.inBed!=null)p.push('au lit '+fmtMin(e.inBed));if(e.alarm)p.push('⏰');if(e.cat)p.push('🐱');if(e.lum)p.push('💡');if(e.sun)p.push('☀️');if(e.qual!=null)p.push('qualité '+e.qual);if(e.wake!=null)p.push(e.wake+' réveil'+(e.wake>1?'s':''));return 'Sommeil'+(p.length?' · '+p.join(' · '):'');}
   if(e.type==='state'){SCALES.forEach(function(s){if(e[s[0]]!=null)p.push(s[1]+' '+e[s[0]]);});return p.join(' · ')||'Note';}
   if(e.type==='meal'){
     if(e.mode==='sens')return 'Cru sensoriel : '+e.rounds.map(function(r){var q=fmtQty(r.qty);return esc(foodName(r.chosen))+(q?' ('+q+')':'');}).join(', ');
@@ -481,7 +481,7 @@ function sleepBlock(){
     '</div>';
 }
 function lumRefresh(){var b=$('sl-lub');if(!b)return;var v=DB.settings.lumView==='so'?'so':'lu',on=$(v==='lu'?'sl-lu':'sl-so').checked,oth=$(v==='lu'?'sl-so':'sl-lu').checked;
-  b.className='box lumb'+(on?' on':'');b.innerHTML=(v==='lu'?'🕶️':'☀️')+(oth?'<i class="dt"></i>':'');b.title=v==='lu'?'Luminettes':'Lumière naturelle';}
+  b.className='box lumb'+(on?' on':'');b.innerHTML=(v==='lu'?'💡':'☀️')+(oth?'<i class="dt"></i>':'');b.title=v==='lu'?'Luminettes':'Lumière naturelle';}
 function sleepSave(){
   var D=864e5,g=function(id){return getHM(id);};
   var bed=g('sl-bed'),on=g('sl-on'),wk=g('sl-wk'),al=$('sl-al').checked,ch=$('sl-ch').checked,lu=$('sl-lu').checked,so=$('sl-so').checked,q=$('sl-q').value,ex=findSleep(curDay);
@@ -742,7 +742,7 @@ function openEntry(id){
     h+='<div class="card">';
     if(e.bed!=null)h+=kv('Coucher',hm(e.bed));
     if(e.onset!=null)h+=kv('Endormissement',hm(e.onset));
-    h+=kv('Lever',hm(e.t)+(e.alarm?' ⏰':'')+(e.cat?' 🐱':'')+(e.lum?' 🕶️':'')+(e.sun?' ☀️':''));
+    h+=kv('Lever',hm(e.t)+(e.alarm?' ⏰':'')+(e.cat?' 🐱':'')+(e.lum?' 💡':'')+(e.sun?' ☀️':''));
     if(e.dur!=null)h+=kv('Durée de sommeil',fmtMin(e.dur));
     if(e.inBed!=null)h+=kv('Temps au lit',fmtMin(e.inBed));
     if(e.latency!=null)h+=kv('Temps pour s’endormir',e.latency+' min');
