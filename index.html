@@ -1034,7 +1034,7 @@ function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'h
 function setMenu(){
   var h='<h2>Réglages</h2><div class="card">';
   DB.blocks.forEach(function(b){
-    var sub='';if(b.t==='pill'){var it=setItems(b);sub=it[0].length+' habitude'+(it[0].length>1?'s':'')+(it[1].length?' · '+it[1].length+' champ'+(it[1].length>1?'s':''):'');}
+    var sub='';if(b.t==='pill'){var it=setItems(b);sub=(b.id==='habitudes'?it[0].length+' habitude'+(it[0].length>1?'s':''):it[0].length+' pastille'+(it[0].length>1?'s':''))+(it[1].length?' · '+it[1].length+' champ'+(it[1].length>1?'s':''):'');}
     h+='<div class="kv" data-act="setGo" data-p="'+b.id+'"><span>'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+(sub?' <small class="muted">'+sub+'</small>':'')+'</span><b class="muted">›</b></div>';});
   h+='</div><div class="card">';
   [['concentration','⏱ Concentration'],['autres','✎ Autres champs'],['blocs','▦ Ordre et affichage des blocs'],['donnees','⚙ Cet appareil et données']].forEach(function(x){h+='<div class="kv" data-act="setGo" data-p="'+x[0]+'"><span>'+x[1]+'</span><b class="muted">›</b></div>';});
@@ -1048,9 +1048,9 @@ function setFields(list,bloc){
 function setPill(b){
   var it=setItems(b),h='<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer'+(b.custom?', supprimer':'')+'</button>';
   if(b.id==='habitudes')h+='<div class="card">'+modChk(['habitudes'])+'</div>';
-  var hl='';it[0].forEach(function(x){var s=streak(x.id);hl+='<div class="kv" data-act="habEdit" data-id="'+x.id+'"><span>'+esc(x.name)+' <small class="muted">'+habitDesc(x)+' · série '+s.cur+'</small></span><b class="muted">›</b></div>';});
-  hl+='<button class="btn2 wide" data-act="habNewIn" data-b="'+b.id+'">+ Nouvelle habitude</button>';
-  h+=setCard('Habitudes (pastilles)',hl);
+  var hl='';it[0].forEach(function(x){var s=streak(x.id);hl+='<div class="kv" data-act="habEdit" data-id="'+x.id+'"><span>'+esc(x.name)+' <small class="muted">'+habitDesc(x)+(b.id==='habitudes'?' · série '+s.cur:'')+'</small></span><b class="muted">›</b></div>';});
+  hl+='<button class="btn2 wide" data-act="habNewIn" data-b="'+b.id+'">+ Nouvelle '+(b.id==='habitudes'?'habitude':'pastille')+'</button>';
+  h+=setCard(b.id==='habitudes'?'Habitudes':'Pastilles',hl);
   h+=setCard('Champs (échelles, nombres, oui / non)',setFields(it[1],b.id));
   if(b.id==='habitudes')h+=setCard('Séries','<p class="muted small">Série souple : un jour manqué ne casse pas la série, deux jours de suite oui.</p>'+chk('streakWarn','Message discret à l’ouverture quand une série est en jeu')+chk('streakMark','Marque ● sur l’habitude concernée'));
   return h;
