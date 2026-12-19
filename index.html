@@ -1032,12 +1032,13 @@ function modChk(ids){return ids.map(function(k){var m=find(MODS,function(x){retu
 function blkTitle(b){return esc(b.icon||(b.t==='sleep'?'🌙':'▫'))+' '+esc(b.name);}
 function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'habitudes')===b.id;}),fl=activeFields().filter(function(f){return f.bloc===b.id;});return [hs,fl];}
 function setMenu(){
-  var h='<h2>Réglages</h2><div class="card">';
-  DB.blocks.forEach(function(b){
+  var h='<h2>Réglages</h2><div class="card">',n=DB.blocks.length;
+  DB.blocks.forEach(function(b,i){
     var sub='';if(b.t==='pill'){var it=setItems(b);sub=''+it[0].length+(it[1].length?' · '+it[1].length:'');}
-    h+='<div class="kv" data-act="setGo" data-p="'+b.id+'"><span>'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+(sub?' <small class="muted">'+sub+'</small>':'')+'</span><b class="muted">›</b></div>';});
-  h+='</div><div class="card">';
-  [['concentration','⏱ Concentration'],['autres','✎ Autres champs'],['blocs','▦ Ordre et affichage des blocs'],['donnees','⚙ Cet appareil et données']].forEach(function(x){h+='<div class="kv" data-act="setGo" data-p="'+x[0]+'"><span>'+x[1]+'</span><b class="muted">›</b></div>';});
+    h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="setGo" data-p="'+b.id+'">'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+(sub?' <small class="muted">'+sub+'</small>':'')+'</span>'+
+      '<button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="-1"'+(i===0?' disabled':'')+'>↑</button><button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="1"'+(i===n-1?' disabled':'')+'>↓</button><button class="rm" data-act="blkEdit" data-id="'+b.id+'">✎</button></div>';});
+  h+='<button class="btn2 wide" data-act="blkNew">+ Nouveau bloc</button></div><div class="card">';
+  [['concentration','⏱ Concentration'],['autres','✎ Autres champs'],['donnees','⚙ Cet appareil et données']].forEach(function(x){h+='<div class="kv" data-act="setGo" data-p="'+x[0]+'"><span>'+x[1]+'</span><b class="muted">›</b></div>';});
   return h+'</div>';
 }
 function setFields(list,bloc){
@@ -1064,12 +1065,6 @@ function setConc(){
   q+='<textarea id="qt-n" rows="2" placeholder="Nouvelle citation"></textarea><button class="btn sm" data-act="quoteAdd">Ajouter</button>';
   return h+setCard('Citations',q);
 }
-function setBlocs(){
-  var h='<h2>▦ Ordre et affichage</h2><div class="card">';
-  DB.blocks.forEach(function(b,i){h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="blkEdit" data-id="'+b.id+'">'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+'</span>'+
-    '<button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="-1"'+(i===0?' disabled':'')+'>↑</button><button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="1"'+(i===DB.blocks.length-1?' disabled':'')+'>↓</button><button class="rm" data-act="blkEdit" data-id="'+b.id+'">✎</button></div>';});
-  return h+'<button class="btn2 wide" data-act="blkNew">+ Nouveau bloc</button><p class="muted small">✎ : renommer, changer l’icône, masquer, ou supprimer un bloc créé.</p></div>';
-}
 function setData(){
   var h='<h2>⚙ Cet appareil et données</h2>';
   h+=setCard('Cet appareil',chk('saisieSeule','Mode saisie seule','Masque l’onglet Analyses ici. Réglage propre à cet appareil, jamais écrasé par un import.')+chk('reportDot','Point discret quand un état des lieux est prêt','Actif à partir de l’étape 2.'));
@@ -1080,7 +1075,6 @@ function renderSettings(){
   var p=setPage,b=p?byId(DB.blocks,p):null,h='';
   if(!p)return setMenu();
   if(p==='concentration')return setConc();
-  if(p==='blocs')return setBlocs();
   if(p==='donnees')return setData();
   if(p==='autres')return '<h2>✎ Autres champs</h2>'+setCard('Champs sans bloc','<p class="muted small">Ils se remplissent par le bouton +, puis « Champs perso ».</p>'+modChk(['perso'])+setFields(activeFields().filter(function(f){return !f.bloc;}),''));
   if(!b)return setMenu();
