@@ -416,7 +416,7 @@ function icon(e){
 }
 function summary(e){
   var p=[];
-  if(e.type==='sleep'){if(e.dur!=null)p.push(fmtMin(e.dur));if(e.dur!=null&&e.onset)p.push('≈ '+Math.round(e.dur/cycleLen())+' cycles');else if(e.dur==null&&e.inBed!=null)p.push('au lit '+fmtMin(e.inBed));if(e.alarm)p.push('⏰');if(e.cat)p.push('🐱');if(e.qual!=null)p.push('qualité '+e.qual);if(e.wake!=null)p.push(e.wake+' réveil'+(e.wake>1?'s':''));return 'Sommeil'+(p.length?' · '+p.join(' · '):'');}
+  if(e.type==='sleep'){if(e.dur!=null)p.push(fmtMin(e.dur));if(e.dur!=null&&e.onset)p.push('≈ '+Math.round(e.dur/cycleLen())+' cycles');else if(e.dur==null&&e.inBed!=null)p.push('au lit '+fmtMin(e.inBed));if(e.alarm)p.push('⏰');if(e.cat)p.push('🐱');if(e.lum)p.push('💡');if(e.qual!=null)p.push('qualité '+e.qual);if(e.wake!=null)p.push(e.wake+' réveil'+(e.wake>1?'s':''));return 'Sommeil'+(p.length?' · '+p.join(' · '):'');}
   if(e.type==='state'){SCALES.forEach(function(s){if(e[s[0]]!=null)p.push(s[1]+' '+e[s[0]]);});return p.join(' · ')||'Note';}
   if(e.type==='meal'){
     if(e.mode==='sens')return 'Cru sensoriel : '+e.rounds.map(function(r){var q=fmtQty(r.qty);return esc(foodName(r.chosen))+(q?' ('+q+')':'');}).join(', ');
@@ -457,25 +457,26 @@ function sleepSum(e){
   return fmtMin(e.dur)+' · ≈ '+Math.round(e.dur/cycleLen())+' cycles'+(e.inBed!=null?' · au lit '+fmtMin(e.inBed):'')+(e.latency!=null?' · endormi en '+e.latency+' min':'');
 }
 function sleepBlock(){
-  var e=findSleep(curDay),bed='',on='',wk='',al=false,ch=false,q='';
-  if(e){bed=e.bedHM||(e.bed!=null?hm(e.bed):'');on=e.onsetHM||(e.onset!=null?hm(e.onset):'');wk=e.wakeHM!=null?e.wakeHM:((e.alarm!==undefined&&!e.noWake)?hm(e.t):'');al=!!e.alarm;ch=!!e.cat;q=e.qual!=null?e.qual:'';}
+  var e=findSleep(curDay),bed='',on='',wk='',al=false,ch=false,lu=false,q='';
+  if(e){bed=e.bedHM||(e.bed!=null?hm(e.bed):'');on=e.onsetHM||(e.onset!=null?hm(e.onset):'');wk=e.wakeHM!=null?e.wakeHM:((e.alarm!==undefined&&!e.noWake)?hm(e.t):'');al=!!e.alarm;ch=!!e.cat;lu=!!e.lum;q=e.qual!=null?e.qual:'';}
   var o='<option value="">—</option>';for(var i=1;i<=10;i++)o+='<option value="'+i+'"'+(q===i?' selected':'')+'>'+i+'</option>';
   var A=' data-sl="1"';
   return '<div class="sleep">'+
-    '<div class="sr"><div class="slc m"><label>&nbsp;</label><span class="box mn">🌙</span></div><div class="slc"><label>Coucher'+hmSel('sl-bed',bed,A)+'</label></div>'+
+    '<div class="sr"><div class="slc"><label>Coucher'+hmSel('sl-bed',bed,A)+'</label></div>'+
     '<div class="slc"><label>Endormi'+hmSel('sl-on',on,A)+'</label></div>'+
     '<div class="slc"><label>Lever'+hmSel('sl-wk',wk,A)+'</label></div>'+
     '<div class="slc a"><label class="al" title="Réveil par l’alarme">&nbsp;<input type="checkbox" id="sl-al" data-sl="1"'+(al?' checked':'')+'><span class="box">⏰</span></label></div>'+
     '<div class="slc a"><label class="al" title="Réveillé plus tôt que prévu">&nbsp;<input type="checkbox" id="sl-ch" data-sl="1"'+(ch?' checked':'')+'><span class="box">🐱</span></label></div>'+
+    '<div class="slc a"><label class="al" title="Luminettes (luminothérapie)">&nbsp;<input type="checkbox" id="sl-lu" data-sl="1"'+(lu?' checked':'')+'><span class="box">💡</span></label></div>'+
     '<div class="slc n"><label>Note<select id="sl-q" data-sl="1">'+o+'</select></label></div></div>'+
     '</div>';
 }
 function sleepSave(){
   var D=864e5,g=function(id){return getHM(id);};
-  var bed=g('sl-bed'),on=g('sl-on'),wk=g('sl-wk'),al=$('sl-al').checked,ch=$('sl-ch').checked,q=$('sl-q').value,ex=findSleep(curDay);
-  if(!bed&&!on&&!wk&&!al&&!ch&&!q){if(ex){delEntry(ex.id);render();}return;}
+  var bed=g('sl-bed'),on=g('sl-on'),wk=g('sl-wk'),al=$('sl-al').checked,ch=$('sl-ch').checked,lu=$('sl-lu').checked,q=$('sl-q').value,ex=findSleep(curDay);
+  if(!bed&&!on&&!wk&&!al&&!ch&&!lu&&!q){if(ex){delEntry(ex.id);render();}return;}
   var e=ex||{id:uid(),type:'sleep'};
-  e.bedHM=bed;e.onsetHM=on;e.wakeHM=wk;e.alarm=al;e.cat=ch;e.qual=q?+q:null;e.noWake=!wk;
+  e.bedHM=bed;e.onsetHM=on;e.wakeHM=wk;e.alarm=al;e.cat=ch;e.lum=lu;e.qual=q?+q:null;e.noWake=!wk;
   var wT=tFrom(curDay,wk||'07:00'),oT=null,bT=null;
   if(on){oT=tFrom(curDay,on);if(wk){if(oT>=wT)oT-=D;}else if(+on.split(':')[0]>=12)oT-=D;}
   if(bed){bT=tFrom(curDay,bed);var lim=oT!=null?oT:(wk?wT:null);
@@ -729,7 +730,7 @@ function openEntry(id){
     h+='<div class="card">';
     if(e.bed!=null)h+=kv('Coucher',hm(e.bed));
     if(e.onset!=null)h+=kv('Endormissement',hm(e.onset));
-    h+=kv('Lever',hm(e.t)+(e.alarm?' ⏰':'')+(e.cat?' 🐱':''));
+    h+=kv('Lever',hm(e.t)+(e.alarm?' ⏰':'')+(e.cat?' 🐱':'')+(e.lum?' 💡':''));
     if(e.dur!=null)h+=kv('Durée de sommeil',fmtMin(e.dur));
     if(e.inBed!=null)h+=kv('Temps au lit',fmtMin(e.inBed));
     if(e.latency!=null)h+=kv('Temps pour s’endormir',e.latency+' min');
