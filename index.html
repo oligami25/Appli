@@ -217,6 +217,7 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 .blr .bn{-webkit-box-flex:1;flex:1;font-size:16px}
 .blr.off .bn{opacity:.55}
 .habs{margin:4px 0 8px}
+.chip.ic{font-size:24px;line-height:1.1;padding-left:14px;padding-right:14px}
 .blr .rm{float:none;font-size:20px;padding:6px 10px;color:inherit}
 .blr .rm:disabled{opacity:.3}
 .cfl{display:-webkit-inline-box;display:inline-flex;-webkit-box-align:center;align-items:center;font-size:13px;margin:2px 6px 2px 0}
@@ -465,7 +466,7 @@ function summary(e){
 function habitList(hid,day){return DB.entries.filter(function(e){return e.type==='habit'&&e.habitId===hid&&dayKey(e.t)===day;}).sort(function(a,b){return a.t-b.t;});}
 function habChip(x){
   var m=habitMode(x),c=habitList(x.id,curDay).length,ct=m==='coche'&&x.qty>0,done=c>0,st=streak(x.id);
-  return '<button class="chip'+(done?' on':'')+'" data-act="habit" data-id="'+x.id+'"'+(ct?' data-lp="1"':'')+' title="'+esc(x.name)+'">'+esc(x.icon||x.name)+(ct?' ×'+x.qty:'')+(ct&&c?' <b>'+c+'</b>':'')+(st.risk&&!done&&DB.settings.streakMark&&curDay===today()?' <span class="risk">●</span>':'')+'</button>';
+  return '<button class="chip'+(x.icon?' ic':'')+(done?' on':'')+'" data-act="habit" data-id="'+x.id+'"'+(ct?' data-lp="1"':'')+' title="'+esc(x.name)+'">'+esc(x.icon||x.name)+(ct?' ×'+x.qty:'')+(ct&&c?' <b>'+c+'</b>':'')+(st.risk&&!done&&DB.settings.streakMark&&curDay===today()?' <span class="risk">●</span>':'')+'</button>';
 }
 function hmSel(id,v,attr){
   var r=/^(\d{1,2}):(\d{2})/.exec(v||''),val=r?pad(+r[1])+':'+r[2]:'';
