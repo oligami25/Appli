@@ -1398,15 +1398,18 @@ function progPhase(w){return find(PPH,function(p){return w>=p.from&&w<=p.to;});}
 function progStart(){var l=DB.entries.filter(function(e){return e.type==='progstart';}).sort(function(a,b){return b.t-a.t;});return l[0]||null;}
 function progInfo(){
   var st=progStart();if(!st)return null;
-  var t=today(),w1=shiftDay(st.day,((8-parseDay(st.day).getDay())%7)||7),week=t<w1?0:Math.floor(dayDiff(w1,t)/7)+1;
+  var fp=DB.entries.filter(function(e){return e.type==='prog'&&e.sid===st.id;}).sort(function(a,b){return a.t-b.t;})[0];
+  if(!fp)return {st:st,sid:st.id,w1:null,week:0};
+  var t=today(),d=dayKey(fp.t),w1=shiftDay(d,-((parseDay(d).getDay()+6)%7)),week=Math.max(1,Math.floor(dayDiff(w1,t)/7)+1);
   return {st:st,sid:st.id,w1:w1,week:week};
 }
-function progWeekStart(i,w){return shiftDay(i.w1,(w-1)*7);}
+function progWeekStart(i,w){return i.w1?shiftDay(i.w1,(w-1)*7):null;}
 function progDone(i,w,s){return find(DB.entries,function(e){return e.type==='prog'&&e.sid===i.sid&&e.week===w&&e.sess===s;});}
 function progTestOf(i,w){return find(DB.entries,function(e){return e.type==='progtest'&&e.sid===i.sid&&e.week===w;});}
 function progTestDue(i){
   var t=today(),k;
   if(!progTestFull(i,0)&&i.week===0)return 0;
+  if(!i.w1)return null;
   for(k=1;k<PTW.length;k++){var w=PTW[k];if(!progTestFull(i,w)&&t>=shiftDay(progWeekStart(i,w),6))return w;}
   return null;
 }
@@ -1425,9 +1428,14 @@ function progBlock(){
   var i=progInfo(),b='',c;
   if(!i)b='<button class="chip on" data-act="progStart">💪 Démarrer le programme tendons</button>';
   else{
-    var due=progTestDue(i),wd=new Date().getDay(),s=null,k;
+    var due=progTestDue(i),wd=new Date().getDay(),s=null,k;b='';
     for(k in PSESS)if(PSESS[k].day===wd)s=k;
-    if(due!==null)b='<button class="chip on" data-act="progTest" data-w="'+due+'">▶ Test S'+due+'</button>';
+    if(!i.w1){
+      if(due===0)b+='<button class="chip on" data-act="progTest" data-w="0">▶ Test S0</button>';
+      if(wd===PSESS.A.day)b+='<button class="chip on" data-act="progGo" data-s="A" data-w="1">▶ A · '+PSESS.A.n+' · S1 (début)</button>';
+      if(!b)b='<span class="chip">Début : séance A, mardi</span>';
+    }
+    else if(due!==null)b='<button class="chip on" data-act="progTest" data-w="'+due+'">▶ Test S'+due+'</button>';
     else if(i.week>=1&&i.week<=12&&s&&!progDone(i,i.week,s))b='<button class="chip on" data-act="progGo" data-s="'+s+'" data-w="'+i.week+'">▶ '+s+' · '+PSESS[s].n+' · S'+i.week+'</button>';
     else if(i.week>=1&&i.week<=12&&s)b='<span class="chip">✓ Séance '+s+' faite</span>';
     else if(i.week>12)b='<span class="chip">🏆 Programme terminé</span>';
@@ -1440,19 +1448,19 @@ function renderProg(){
   var t,i=progInfo(),h='<h2>💪 Programme tendons</h2>';
   h+='<p class="muted small">12 semaines de maintiens, 3 séances par semaine : A mardi, B jeudi, C samedi. Le tendon se développe avec la charge, pas avec la durée : on augmente le poids, pas le temps.</p>';
   if(!i){return h+'<button class="btn wide" data-act="progStart">Démarrer le programme</button>';}
-  h+='<p class="mini">Début des séances : lundi '+dayLabel(i.w1)+(i.week===0?' · test de départ à faire':'')+'</p>';
+  h+='<p class="mini">'+(i.w1?'Début des séances : lundi '+dayLabel(i.w1):'Le programme commence à ta première séance A (mardi). Le test de départ peut se faire avant, il ne lance rien.')+'</p>';
   var t0=progTestOf(i,0);
   h+='<div class="pgw"><b style="flex:1">Test de départ (S0)</b>'+'<button class="pgb'+(progTestFull(i,0)?' d':'')+'" style="width:auto;padding:0 10px" data-act="progTest" data-w="0">'+(progTestFull(i,0)?'✓ ':'')+'Test'+(t0&&!progTestFull(i,0)?' '+ptCount(t0)+'/6':'')+'</button>'+'</div>';
   PPH.forEach(function(p){
     h+='<div class="pgph"><b>S'+p.from+'-'+p.to+' · '+p.n+'</b> · '+p.st+' × '+p.min+'-'+p.max+' s · repos 60 s · '+p.rpe+'</div>';
     for(var w=p.from;w<=p.to;w++){
       var ws=progWeekStart(i,w),cur=i.week===w;
-      h+='<div class="pgw'+(cur?' cur':'')+'"><b style="width:34px">S'+w+'</b><span class="mini" style="flex:1">'+(cur?'en cours':dayLabel(ws))+'</span>';
+      h+='<div class="pgw'+(cur?' cur':'')+'"><b style="width:34px">S'+w+'</b><span class="mini" style="flex:1">'+(cur?'en cours':(ws?dayLabel(ws):''))+'</span>';
       ['A','B','C'].forEach(function(s){
-        var dn=progDone(i,w,s),ok=w<=i.week;
+        var dn=progDone(i,w,s),ok=w<=i.week||(!i.w1&&w===1&&s==='A');
         h+='<button class="pgb'+(dn?' d':'')+(ok?'':' f')+'"'+(ok?' data-act="progGo" data-s="'+s+'" data-w="'+w+'"':'')+'>'+(dn?'✓':s)+'</button>';
       });
-      if(PTW.indexOf(w)>=0&&w>0){var td=progTestOf(i,w);var tf=progTestFull(i,w);h+='<button class="pgb'+(tf?' d':'')+'" style="width:auto;padding:0 8px;margin-left:6px"'+((t=today())>=shiftDay(ws,6)?' data-act="progTest" data-w="'+w+'"':' disabled')+'>'+(tf?'✓ ':'')+'Test'+(td&&!tf?' '+ptCount(td)+'/6':'')+'</button>';}
+      if(PTW.indexOf(w)>=0&&w>0){var td=progTestOf(i,w);var tf=progTestFull(i,w);h+='<button class="pgb'+(tf?' d':'')+'" style="width:auto;padding:0 8px;margin-left:6px"'+((t=today())&&ws&&t>=shiftDay(ws,6)?' data-act="progTest" data-w="'+w+'"':' disabled')+'>'+(tf?'✓ ':'')+'Test'+(td&&!tf?' '+ptCount(td)+'/6':'')+'</button>';}
       h+='</div>';
     }
   });
