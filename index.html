@@ -1034,7 +1034,7 @@ function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'h
 function setMenu(){
   var h='<h2>Réglages</h2><div class="card">';
   DB.blocks.forEach(function(b){
-    var sub='';if(b.t==='pill'){var it=setItems(b);sub=(b.id==='habitudes'?it[0].length+' habitude'+(it[0].length>1?'s':''):it[0].length+' pastille'+(it[0].length>1?'s':''))+(it[1].length?' · '+it[1].length+' champ'+(it[1].length>1?'s':''):'');}
+    var sub='';if(b.t==='pill'){var it=setItems(b);sub=''+it[0].length+(it[1].length?' · '+it[1].length:'');}
     h+='<div class="kv" data-act="setGo" data-p="'+b.id+'"><span>'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+(sub?' <small class="muted">'+sub+'</small>':'')+'</span><b class="muted">›</b></div>';});
   h+='</div><div class="card">';
   [['concentration','⏱ Concentration'],['autres','✎ Autres champs'],['blocs','▦ Ordre et affichage des blocs'],['donnees','⚙ Cet appareil et données']].forEach(function(x){h+='<div class="kv" data-act="setGo" data-p="'+x[0]+'"><span>'+x[1]+'</span><b class="muted">›</b></div>';});
