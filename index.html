@@ -194,6 +194,10 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 }
 .sleep .slc label{color:inherit;font-size:12px}
 .sleep .hmi::placeholder,.sleep .hmi::-webkit-input-placeholder{color:inherit;opacity:.9}
+.slc.m{-webkit-box-flex:0;flex:0 0 26px;padding-right:2px}
+.slc .box.mn{border:0;background:none;font-size:20px;cursor:default}
+.sleep .slc .hmi{padding:0 1px;letter-spacing:-.3px}
+@media (max-width:370px){.sleep .slc .hmi{font-size:15px}}
 </style>
 </head>
 <body>
@@ -455,7 +459,7 @@ function sleepBlock(){
   var o='<option value="">—</option>';for(var i=1;i<=10;i++)o+='<option value="'+i+'"'+(q===i?' selected':'')+'>'+i+'</option>';
   var A=' data-sl="1"';
   return '<div class="sleep">'+
-    '<div class="sr"><div class="slc"><label>Coucher'+hmSel('sl-bed',bed,A)+'</label></div>'+
+    '<div class="sr"><div class="slc m"><label>&nbsp;</label><span class="box mn">🌙</span></div><div class="slc"><label>Coucher'+hmSel('sl-bed',bed,A)+'</label></div>'+
     '<div class="slc"><label>Endormi'+hmSel('sl-on',on,A)+'</label></div>'+
     '<div class="slc"><label>Lever'+hmSel('sl-wk',wk,A)+'</label></div>'+
     '<div class="slc a"><label class="al" title="Réveil par l’alarme">&nbsp;<input type="checkbox" id="sl-al" data-sl="1"'+(al?' checked':'')+'><span class="box">⏰</span></label></div>'+
