@@ -452,7 +452,7 @@ function sleepBlock(){
   if(e){bed=e.bedHM||(e.bed!=null?hm(e.bed):'');on=e.onsetHM||(e.onset!=null?hm(e.onset):'');wk=e.wakeHM!=null?e.wakeHM:((e.alarm!==undefined&&!e.noWake)?hm(e.t):'');al=!!e.alarm;ch=!!e.cat;q=e.qual!=null?e.qual:'';}
   var o='<option value="">—</option>';for(var i=1;i<=10;i++)o+='<option value="'+i+'"'+(q===i?' selected':'')+'>'+i+'</option>';
   var A=' data-sl="1"';
-  return '<div class="sleep"><div class="slh">'+(e?'<button class="rm" data-act="slClear">✕</button>':'')+'🌙 Nuit du '+dayLabel(curDay)+'</div>'+
+  return '<div class="sleep">'+
     '<div class="sr"><div class="slc"><label>Coucher'+hmSel('sl-bed',bed,A)+'</label></div>'+
     '<div class="slc"><label>Endormi'+hmSel('sl-on',on,A)+'</label></div>'+
     '<div class="slc"><label>Lever'+hmSel('sl-wk',wk,A)+'</label></div>'+
