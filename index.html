@@ -273,7 +273,7 @@ function defaultAssoc(){
   CATS.forEach(function(a){r[a[0]]={};CATS.forEach(function(b){r[a[0]][b[0]]=(m[a[0]]&&m[a[0]][b[0]])||(m[b[0]]&&m[b[0]][a[0]])||'oui';});});
   return r;
 }
-var BLK_DEF=[{id:'sommeil',name:'Sommeil',t:'sleep'},{id:'habitudes',name:'Habitudes',icon:'🌱',t:'pill'},{id:'quotidien',name:'Quotidien',icon:'🚿',t:'pill'},{id:'repas',name:'Repas',icon:'🍽',t:'meal'},{id:'programme',name:'Programme',icon:'💪',t:'prog'},{id:'etat',name:'État',icon:'◐',t:'state'}];
+var BLK_DEF=[{id:'sommeil',name:'Sommeil',t:'sleep'},{id:'habitudes',name:'Habitudes',icon:'🌱',t:'pill'},{id:'quotidien',name:'Quotidien',icon:'🚿',t:'pill'},{id:'repas',name:'Repas',icon:'🍽️',t:'meal'},{id:'programme',name:'Programme',icon:'💪',t:'prog'},{id:'etat',name:'État',icon:'🙂',t:'state'}];
 function blkCopy(){return BLK_DEF.map(function(b){var o={};for(var k in b)o[k]=b[k];return o;});}
 function defaultDB(){
   var m={};MODS.forEach(function(x){m[x[0]]=x[0]!=='perso';});
@@ -290,6 +290,7 @@ function upgrade(db){
   for(k in d.settings.focus){if(db.settings.focus[k]===undefined)db.settings.focus[k]=d.settings.focus[k];}
   db.entries.forEach(function(e){if(e.type==='meal'&&e.mode==='cuit')delete e.assoc;});
   BLK_DEF.forEach(function(b){if(!find(db.blocks,function(x){return x.id===b.id;})){var o={};for(var k in b)o[k]=b[k];db.blocks.push(o);}});
+  db.blocks.forEach(function(b){if(b.icon==='🍽')b.icon='🍽️';if(b.icon==='◐')b.icon='🙂';});
   db.v=4;
   return db;
 }
@@ -438,7 +439,7 @@ function renderNav(){
 
 /* ---------- journal ---------- */
 function icon(e){
-  if(e.type==='sleep')return '🌙';if(e.type==='state')return '◐';if(e.type==='prog'||e.type==='progtest'||e.type==='progstart')return '💪';
+  if(e.type==='sleep')return '🌙';if(e.type==='state')return '🙂';if(e.type==='prog'||e.type==='progtest'||e.type==='progstart')return '💪';
   if(e.type==='meal')return e.mode==='sens'?'👃':(e.mode==='cru'?'🥕':'🍲');
   if(e.type==='symptom')return '⚡';if(e.type==='event')return '📌';if(e.type==='custom')return '✎';
   if(e.type==='focus')return e.mode==='minimum'?'🧘':e.mode==='chrono'?'⏱':(e.ok?(DB.settings.focus.garden?e.plant:'✓'):'🥀');return '•';
@@ -549,7 +550,7 @@ function habitsBlock(hs,bloc){
 }
 function mealBlock(){
   if(!mod('repas'))return '';
-  var h='<div class="blk"><i class="bi" title="Repas">🍽</i><div class="bc"><button class="chip" data-act="mealQ" data-m="cuit">🍲 Cuit</button><button class="chip" data-act="mealQ" data-m="cru">🥕 Cru</button>';
+  var h='<div class="blk"><i class="bi" title="Repas">🍽️</i><div class="bc"><button class="chip" data-act="mealQ" data-m="cuit">🍲 Cuit</button><button class="chip" data-act="mealQ" data-m="cru">🥕 Cru</button>';
   if(mod('sensoriel'))h+='<button class="chip" data-act="mealQ" data-m="sens">👃 Sens.</button>';
   return h+'</div>'+cornerBtn('nav','data-v="foods"','Aliments')+'</div>';
 }
@@ -564,7 +565,7 @@ function topTags(){
 function stateBlock(){
   var st=SCALES.filter(function(s){return mod(s[0]);}),sy=mod('symptomes'),ev=mod('evenements');
   if(!st.length&&!sy&&!ev)return '';
-  var h='<div class="blk"><i class="bi" title="État">◐</i><div class="bc">';
+  var h='<div class="blk"><i class="bi" title="État">🙂</i><div class="bc">';
   if(st.length){h+='<div class="sts">';
     st.forEach(function(s){
       var v=lastScale(s[0]),o='<option value="">--</option>',i;
@@ -626,8 +627,8 @@ function scaleHtml(key,label,min,max,val){
 function openPlus(){
   var b=[];
   var st=SCALES.filter(function(s){return mod(s[0]);});
-  if(st.length)b.push(['state','◐ '+st.map(function(s){return s[1];}).join(', ')]);
-  if(mod('repas'))b.push(['meal','🍽 Repas']);
+  if(st.length)b.push(['state','🙂 '+st.map(function(s){return s[1];}).join(', ')]);
+  if(mod('repas'))b.push(['meal','🍽️ Repas']);
   if(mod('symptomes'))b.push(['symptom','⚡ Symptôme']);
   if(mod('habitudes'))b.push(['habnew','✓ Habitude']);
   if(mod('evenements'))b.push(['event','📌 Événement']);
@@ -641,7 +642,7 @@ function openForm(f){
     modal('<h3>🌙 Sommeil</h3><p class="muted small">Nuit qui se termine le '+dayLabel(curDay)+'. Seul le réveil est obligatoire.</p><div class="row"><span class="w">Coucher</span> <input type="time" id="f-bed"></div><div class="row"><span class="w">Endormissement</span> <input type="time" id="f-on"> <small class="muted">environ</small></div><div class="row"><span class="w">Réveil</span> <input type="time" id="f-wk" value="'+defTime()+'"></div><label class="ck"><input type="checkbox" id="f-al">Réveil avec alarme</label>'+scaleHtml('qual','Qualité',1,10)+'<div class="row"><span class="w">Réveils nocturnes</span> <input type="number" id="f-w" class="num" min="0"></div>'+noteRow()+saveBtn('saveSleep'));
   }else if(f==='state'){
     var h='';SCALES.forEach(function(s){if(mod(s[0]))h+=scaleHtml(s[0],s[1],1,10);});
-    modal('<h3>◐ État</h3>'+timeRow()+'<p class="muted small">Ne touche que ce que tu veux noter.</p>'+h+noteRow()+saveBtn('saveState'));
+    modal('<h3>🙂 État</h3>'+timeRow()+'<p class="muted small">Ne touche que ce que tu veux noter.</p>'+h+noteRow()+saveBtn('saveState'));
   }else if(f==='symptom'||f==='event'){
     F.tags=[];
     modal('<h3>'+(f==='symptom'?'⚡ Symptôme':'📌 Événement')+'</h3>'+timeRow()+'<div id="tg-sel" class="sel"></div><div class="row"><input type="text" id="tg-in" autocomplete="off" placeholder="'+(f==='symptom'?'Ex. : maux de tête':'Ex. : dispute, écran tard')+'"> <button class="btn sm" data-act="tgAdd">Ajouter</button></div><div id="tg-known"></div>'+(f==='symptom'?scaleHtml('intensity','Intensité',1,10):'')+noteRow()+saveBtn('saveTags'));
@@ -670,7 +671,7 @@ function tgAdd(){var el=$('tg-in'),v=trim(el.value);if(v&&F.tags.indexOf(v)<0)F.
 /* repas cuit / cru */
 function renderMeal(){
   var modes=[['cuit','Cuit'],['cru','Cru']];if(mod('sensoriel'))modes.push(['sens','Cru sensoriel']);
-  var h='<h3>🍽 Repas</h3>'+timeRow()+'<div class="seg">'+modes.map(function(m){return '<button class="chip'+(F.mode===m[0]?' on':'')+'" data-act="mealMode" data-m="'+m[0]+'">'+m[1]+'</button>';}).join('')+'</div>';
+  var h='<h3>🍽️ Repas</h3>'+timeRow()+'<div class="seg">'+modes.map(function(m){return '<button class="chip'+(F.mode===m[0]?' on':'')+'" data-act="mealMode" data-m="'+m[0]+'">'+m[1]+'</button>';}).join('')+'</div>';
   h+=pickerHtml()+saveBtn('saveMeal');
   modal(h);renderPk();
 }
@@ -834,7 +835,7 @@ function blkForm(b){
     (b?'<label class="ck"><input type="checkbox" id="bk-h"'+(b.hidden?' checked':'')+'>Masquer ce bloc de la page principale</label>':'')+
     saveBtn('blkSave')+(b&&b.custom?'<button class="btn2 wide danger" data-act="blkDel">Supprimer ce bloc</button>':''));
 }
-var ICO=[[['douche','bain','laver'],['🚿','🛁','🧼']],[['rasage','raser','barbe'],['🪒','🧔','🧴']],[['shampo','cheveu','coiff'],['🧴','💇','🚿']],[['dent','brosse'],['🪥','🦷','😁']],[['savon','main'],['🧼','🧽','🖐']],[['visage','creme','crème','soin','peau'],['🧴','🧖','✨']],[['ongle'],['💅','✂️']],[['medic','pilule','comprim','vitamine','complement'],['💊','🧪','💉']],[['eau','boire','hydrat'],['💧','🥤','🚰']],[['cafe','café','the ','thé','tisane'],['☕','🍵','🫖']],[['alcool','biere','bière','vin'],['🍺','🍷','🥂']],[['tabac','cigar','fum','vape'],['🚬','🚭']],[['sucre','bonbon','chocolat','dessert','gateau','gâteau'],['🍫','🍬','🍰']],[['fruit','legume','légume','salade'],['🍎','🥕','🥗']],[['manger','repas','cuisine','cuisiner'],['🍽','🍳','🥘']],[['sport','muscu','pompe','gym','fitness','exercice','abdo'],['💪','🏋️','🤸']],[['course','courir','jogging','footing'],['🏃','👟','🏅']],[['marche','marcher','balade','promen','pas '],['🚶','🥾','🌳']],[['velo','vélo'],['🚴','🚲']],[['nage','piscine'],['🏊','🌊']],[['yoga','etirement','étirement','stretch'],['🧘','🤸','🙆']],[['medit','méditation','respir','calme','relax'],['🧘','🌬','🕯']],[['dormir','sieste','repos','coucher'],['😴','🛏','🌙']],[['lever','reveil','réveil'],['⏰','☀️','🛏']],[['soleil','dehors','exterieur','extérieur','lumiere','lumière'],['☀️','🌞','🌳']],[['lire','lecture','livre'],['📚','📖','🔖']],[['ecrire','écrire','journal','note'],['✍️','📓','📝']],[['etude','étude','appren','cours','langue'],['📚','🎓','🧠']],[['travail','bureau','projet'],['💼','🖥','📊']],[['ordi','ecran','écran','telephone','téléphone','jeu','jeux','video','vidéo','tele','télé'],['📱','🖥','🎮']],[['musique','chant','guitare','piano'],['🎵','🎸','🎹']],[['mal de tete','migraine','tete','tête'],['🤕','💊','🧠']],[['douleur','mal ','dos','tendon','genou','epaule','épaule'],['🤕','🦴','🩹']],[['nausee','nausée','ventre','digest','transit','toilette'],['🤢','🚽','🥛']],[['stress','angoisse','anxi'],['😰','🌬','🧘']],[['triste','humeur','moral'],['😔','🙂','🌦']],[['sortie','ami','social','famille','appel'],['👥','☎️','🏠']],[['menage','ménage','rangement','linge','lessive','vaisselle'],['🧹','🧺','🍽']],[['course','courses','achat'],['🛒','🧾']],[['animal','chien','chat'],['🐶','🐱','🐾']],[['plante','jardin'],['🌱','🪴','🌻']],[['voiture','conduite','route'],['🚗','🛣']],[['dent'],['🦷']],[['lunette','lentille'],['👓','👁']],[['chaud','froid'],['🔥','❄️']]];
+var ICO=[[['douche','bain','laver'],['🚿','🛁','🧼']],[['rasage','raser','barbe'],['🪒','🧔','🧴']],[['shampo','cheveu','coiff'],['🧴','💇','🚿']],[['dent','brosse'],['🪥','🦷','😁']],[['savon','main'],['🧼','🧽','🖐']],[['visage','creme','crème','soin','peau'],['🧴','🧖','✨']],[['ongle'],['💅','✂️']],[['medic','pilule','comprim','vitamine','complement'],['💊','🧪','💉']],[['eau','boire','hydrat'],['💧','🥤','🚰']],[['cafe','café','the ','thé','tisane'],['☕','🍵','🫖']],[['alcool','biere','bière','vin'],['🍺','🍷','🥂']],[['tabac','cigar','fum','vape'],['🚬','🚭']],[['sucre','bonbon','chocolat','dessert','gateau','gâteau'],['🍫','🍬','🍰']],[['fruit','legume','légume','salade'],['🍎','🥕','🥗']],[['manger','repas','cuisine','cuisiner'],['🍽️','🍳','🥘']],[['sport','muscu','pompe','gym','fitness','exercice','abdo'],['💪','🏋️','🤸']],[['course','courir','jogging','footing'],['🏃','👟','🏅']],[['marche','marcher','balade','promen','pas '],['🚶','🥾','🌳']],[['velo','vélo'],['🚴','🚲']],[['nage','piscine'],['🏊','🌊']],[['yoga','etirement','étirement','stretch'],['🧘','🤸','🙆']],[['medit','méditation','respir','calme','relax'],['🧘','🌬','🕯']],[['dormir','sieste','repos','coucher'],['😴','🛏','🌙']],[['lever','reveil','réveil'],['⏰','☀️','🛏']],[['soleil','dehors','exterieur','extérieur','lumiere','lumière'],['☀️','🌞','🌳']],[['lire','lecture','livre'],['📚','📖','🔖']],[['ecrire','écrire','journal','note'],['✍️','📓','📝']],[['etude','étude','appren','cours','langue'],['📚','🎓','🧠']],[['travail','bureau','projet'],['💼','🖥','📊']],[['ordi','ecran','écran','telephone','téléphone','jeu','jeux','video','vidéo','tele','télé'],['📱','🖥','🎮']],[['musique','chant','guitare','piano'],['🎵','🎸','🎹']],[['mal de tete','migraine','tete','tête'],['🤕','💊','🧠']],[['douleur','mal ','dos','tendon','genou','epaule','épaule'],['🤕','🦴','🩹']],[['nausee','nausée','ventre','digest','transit','toilette'],['🤢','🚽','🥛']],[['stress','angoisse','anxi'],['😰','🌬','🧘']],[['triste','humeur','moral'],['😔','🙂','🌦']],[['sortie','ami','social','famille','appel'],['👥','☎️','🏠']],[['menage','ménage','rangement','linge','lessive','vaisselle'],['🧹','🧺','🍽️']],[['course','courses','achat'],['🛒','🧾']],[['animal','chien','chat'],['🐶','🐱','🐾']],[['plante','jardin'],['🌱','🪴','🌻']],[['voiture','conduite','route'],['🚗','🛣']],[['dent'],['🦷']],[['lunette','lentille'],['👓','👁']],[['chaud','froid'],['🔥','❄️']]];
 var ICO_DEF=['✅','⭐','🔥','💧','🧘','📚','🏃','❤️'];
 function noAcc(t){t=String(t||'').toLowerCase();try{t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');}catch(e){}return t;}
 function iconSug(n){
