@@ -410,7 +410,7 @@ function render(){
 }
 function topBar(){
   if(view==='journal')return '';
-  var h='<div class="top">'+(view!=='journal'?'<button class="bk" data-act="nav" data-v="'+(view==='progrun'||view==='progtest'?'prog':'journal')+'">‹ '+(view==='progrun'||view==='progtest'?'Programme':'Journal')+'</button>':'')+'<span class="sp"></span>';
+  var h='<div class="top">'+(view!=='journal'?(view==='settings'&&setPage?'<button class="bk" data-act="setBack">‹ Réglages</button>':'<button class="bk" data-act="nav" data-v="'+(view==='progrun'||view==='progtest'?'prog':'journal')+'">‹ '+(view==='progrun'||view==='progtest'?'Programme':'Journal')+'</button>'):'')+'<span class="sp"></span>';
   if(!DB.settings.saisieSeule&&view!=='stats')h+='<button data-act="nav" data-v="stats" title="Analyses">📊</button>';
   if(view!=='settings')h+='<button data-act="nav" data-v="settings" title="Réglages">⚙</button>';
   return h+'</div>';
@@ -1019,36 +1019,76 @@ function getSet(p){var a=p.split('.'),o=DB.settings;for(var i=0;i<a.length;i++)o
 function setSet(p,v){var a=p.split('.'),o=DB.settings;for(var i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v;}
 function selSet(p,label,opts){var v=''+getSet(p);return '<div class="row"><span>'+label+'</span> <select data-set="'+p+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';}
 function chk(p,label,sub){return '<label class="ck"><input type="checkbox" data-set="'+p+'"'+(getSet(p)?' checked':'')+'>'+label+(sub?'<small class="muted">'+sub+'</small>':'')+'</label>';}
-function renderSettings(){
-  var fs=DB.settings.focus,h='<h2>Réglages</h2>';
-  h+='<div class="card"><h3>Cet appareil</h3>'+chk('saisieSeule','Mode saisie seule','Masque l’onglet Analyses ici. Réglage propre à cet appareil, jamais écrasé par un import.')+'</div>';
-  h+='<div class="card"><h3>Blocs de la page principale</h3>';
-  DB.blocks.forEach(function(b,i){h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="blkEdit" data-id="'+b.id+'">'+esc(b.icon||(b.t==='sleep'?'🌙':'▫'))+' '+esc(b.name)+(b.hidden?' <small class="muted">(masqué)</small>':'')+'</span>'+
+var setPage=null;
+function setCard(t,inner){return '<div class="card"><h3>'+t+'</h3>'+inner+'</div>';}
+function modChk(ids){return ids.map(function(k){var m=find(MODS,function(x){return x[0]===k;});return m?chk('modules.'+k,'Module « '+m[1]+' » actif'):'';}).join('');}
+function blkTitle(b){return esc(b.icon||(b.t==='sleep'?'🌙':'▫'))+' '+esc(b.name);}
+function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'habitudes')===b.id;}),fl=activeFields().filter(function(f){return f.bloc===b.id;});return [hs,fl];}
+function setMenu(){
+  var h='<h2>Réglages</h2><div class="card">';
+  DB.blocks.forEach(function(b){
+    var sub='';if(b.t==='pill'){var it=setItems(b);sub=it[0].length+' habitude'+(it[0].length>1?'s':'')+(it[1].length?' · '+it[1].length+' champ'+(it[1].length>1?'s':''):'');}
+    h+='<div class="kv" data-act="setGo" data-p="'+b.id+'"><span>'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+(sub?' <small class="muted">'+sub+'</small>':'')+'</span><b class="muted">›</b></div>';});
+  h+='</div><div class="card">';
+  [['concentration','⏱ Concentration'],['autres','✎ Autres champs'],['blocs','▦ Ordre et affichage des blocs'],['donnees','⚙ Cet appareil et données']].forEach(function(x){h+='<div class="kv" data-act="setGo" data-p="'+x[0]+'"><span>'+x[1]+'</span><b class="muted">›</b></div>';});
+  return h+'</div>';
+}
+function setFields(list,bloc){
+  var h='';list.forEach(function(x){h+='<div class="kv"><span>'+esc(x.name)+' <small class="muted">'+({scale:'échelle 1-10',bool:'oui / non',num:'nombre'})[x.kind]+'</small></span><button class="rm" data-act="fieldDel" data-id="'+x.id+'">✕</button></div>';});
+  h+='<div class="row"><input type="text" id="cf-n" placeholder="Nom (ex. : poids, temps d’écran)"></div>'+selHtml('cf-k','Type',[['scale','Échelle 1-10'],['bool','Oui / non'],['num','Nombre']],'scale')+'<input type="hidden" id="cf-b" value="'+(bloc||'')+'"><button class="btn sm" data-act="fieldAdd">Ajouter un champ</button>';
+  return h;
+}
+function setPill(b){
+  var it=setItems(b),h='<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer'+(b.custom?', supprimer':'')+'</button>';
+  if(b.id==='habitudes')h+='<div class="card">'+modChk(['habitudes'])+'</div>';
+  var hl='';it[0].forEach(function(x){var s=streak(x.id);hl+='<div class="kv" data-act="habEdit" data-id="'+x.id+'"><span>'+esc(x.name)+' <small class="muted">'+habitDesc(x)+' · série '+s.cur+'</small></span><b class="muted">›</b></div>';});
+  hl+='<button class="btn2 wide" data-act="habNewIn" data-b="'+b.id+'">+ Nouvelle habitude</button>';
+  h+=setCard('Habitudes (pastilles)',hl);
+  h+=setCard('Champs (échelles, nombres, oui / non)',setFields(it[1],b.id));
+  if(b.id==='habitudes')h+=setCard('Séries','<p class="muted small">Série souple : un jour manqué ne casse pas la série, deux jours de suite oui.</p>'+chk('streakWarn','Message discret à l’ouverture quand une série est en jeu')+chk('streakMark','Marque ● sur l’habitude concernée'));
+  return h;
+}
+function setConc(){
+  var h='<h2>⏱ Concentration</h2>';
+  h+=setCard('Session','<button class="btn2 wide" data-act="nav" data-v="focus">Ouvrir la session libre</button>'+modChk(['concentration'])+chk('focus.cancelOnLeave','Annuler si je quitte l’appli','Y compris si l’écran s’éteint.')+chk('focus.cancelOnTouch','Annuler si je touche l’écran')+chk('focus.wake','Garder l’écran allumé pendant une session','Navigateurs récents seulement.')+chk('focus.garden','Jardin (plante selon le moment de la journée)')+chk('focus.keepFailed','Garder une trace des sessions interrompues (🥀)')+
+    selSet('focus.signal','Fin',[['rien','Rien'],['vibration','Vibration'],['son','Son'],['both','Vibration + son']])+chk('focus.intervalOn','Signal discret régulier pendant une session','Une vibration courte (ou un bip si « Son ») à chaque intervalle.')+selSet('focus.intervalMin','Toutes les',[['15','15 min'],['20','20 min'],['25','25 min'],['30','30 min'],['45','45 min'],['60','60 min']]));
+  var q=chk('showQuotes','Afficher une citation en haut de la page Concentration','Une par jour, à tour de rôle.');
+  (DB.quotes||[]).forEach(function(t,i){q+='<div class="kv"><span class="small">'+esc(t)+'</span><button class="rm" data-act="quoteDel" data-i="'+i+'">✕</button></div>';});
+  q+='<textarea id="qt-n" rows="2" placeholder="Nouvelle citation"></textarea><button class="btn sm" data-act="quoteAdd">Ajouter</button>';
+  return h+setCard('Citations',q);
+}
+function setBlocs(){
+  var h='<h2>▦ Ordre et affichage</h2><div class="card">';
+  DB.blocks.forEach(function(b,i){h+='<div class="blr'+(b.hidden?' off':'')+'"><span class="bn" data-act="blkEdit" data-id="'+b.id+'">'+blkTitle(b)+(b.hidden?' <small class="muted">(masqué)</small>':'')+'</span>'+
     '<button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="-1"'+(i===0?' disabled':'')+'>↑</button><button class="rm" data-act="blkMove" data-id="'+b.id+'" data-d="1"'+(i===DB.blocks.length-1?' disabled':'')+'>↓</button><button class="rm" data-act="blkEdit" data-id="'+b.id+'">✎</button></div>';});
-  h+='<button class="btn2 wide" data-act="blkNew">+ Nouveau bloc</button><p class="muted small">Touche ✎ pour renommer, changer l’icône, masquer ou supprimer un bloc créé. Un bloc créé accueille des habitudes (pastilles) et des champs perso (échelles, nombres, oui / non).</p></div>';
-  h+='<div class="card"><h3>Modules</h3>'+MODS.map(function(m){return chk('modules.'+m[0],m[1]);}).join('')+'<p class="muted small">Un module désactivé est masqué, ses données sont conservées.</p></div>';
-  h+='<div class="card"><h3>Sommeil</h3>'+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p></div>';
-  h+='<div class="card"><h3>Affichage</h3>'+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+chk('reportDot','Point discret quand un état des lieux est prêt','Actif à partir de l’étape 2.')+'</div>';
-  h+='<div class="card"><h3>Concentration</h3><button class="btn2 wide" data-act="nav" data-v="focus">Ouvrir la session libre</button>'+chk('focus.cancelOnLeave','Annuler si je quitte l’appli','Y compris si l’écran s’éteint.')+chk('focus.cancelOnTouch','Annuler si je touche l’écran')+chk('focus.wake','Garder l’écran allumé pendant une session','Navigateurs récents seulement.')+chk('focus.garden','Jardin (plante selon le moment de la journée)')+chk('focus.keepFailed','Garder une trace des sessions interrompues (🥀)');
-  h+=selSet('focus.signal','Fin',[['rien','Rien'],['vibration','Vibration'],['son','Son'],['both','Vibration + son']]);
-  h+=chk('focus.intervalOn','Signal discret régulier pendant une session','Une vibration courte (ou un bip si « Son ») à chaque intervalle.')+selSet('focus.intervalMin','Toutes les',[['15','15 min'],['20','20 min'],['25','25 min'],['30','30 min'],['45','45 min'],['60','60 min']])+'</div>';
-  h+='<div class="card"><h3>Habitudes</h3>';
-  activeHabits().forEach(function(x){var s=streak(x.id);h+='<div class="kv" data-act="habEdit" data-id="'+x.id+'"><span>'+esc(x.name)+' <small class="muted">'+habitDesc(x)+' · série '+s.cur+'</small></span><b class="muted">›</b></div>';});
-  h+='<button class="btn2 wide" data-act="habNew">+ Nouvelle habitude</button>';
-  h+='<p class="muted small">Série souple : un jour manqué ne casse pas la série, deux jours de suite oui.</p>'+chk('streakWarn','Message discret à l’ouverture quand une série est en jeu')+chk('streakMark','Marque ● sur l’habitude concernée')+'</div>';
-  h+='<div class="card"><h3>Citations</h3>'+chk('showQuotes','Afficher une citation en haut de la page Concentration','Une par jour, à tour de rôle.');
-  (DB.quotes||[]).forEach(function(q,i){h+='<div class="kv"><span class="small">'+esc(q)+'</span><button class="rm" data-act="quoteDel" data-i="'+i+'">✕</button></div>';});
-  h+='<textarea id="qt-n" rows="2" placeholder="Nouvelle citation"></textarea><button class="btn sm" data-act="quoteAdd">Ajouter</button></div>';
-  h+='<div class="card"><h3>Champs perso</h3>';
-  activeFields().forEach(function(x){h+='<div class="kv"><span>'+esc(x.name)+' <small class="muted">'+({scale:'échelle 1-10',bool:'oui / non',num:'nombre'})[x.kind]+'</small></span><button class="rm" data-act="fieldDel" data-id="'+x.id+'">✕</button></div>';});
-  h+='<div class="row"><input type="text" id="cf-n" placeholder="Nom (ex. : poids, temps d’écran)"></div>'+selHtml('cf-k','Type',[['scale','Échelle 1-10'],['bool','Oui / non'],['num','Nombre']],'scale')+selHtml('cf-b','Afficher dans le bloc',[['','Aucun (par le bouton +)']].concat(DB.blocks.filter(function(b){return b.t==='pill';}).map(function(b){return [b.id,(b.icon||'')+' '+b.name];})),'')+'<button class="btn sm" data-act="fieldAdd">Ajouter</button>'+(mod('perso')?'':'<p class="muted small">Active le module « Champs perso » pour les saisir.</p>')+'</div>';
-  h+='<div class="card"><h3>Associations alimentaires</h3><div class="tablewrap"><table class="as"><tr><th></th>'+CATS.map(function(c){return '<th>'+CATS_SHORT[c[0]]+'</th>';}).join('')+'</tr>';
+  return h+'<button class="btn2 wide" data-act="blkNew">+ Nouveau bloc</button><p class="muted small">✎ : renommer, changer l’icône, masquer, ou supprimer un bloc créé.</p></div>';
+}
+function setData(){
+  var h='<h2>⚙ Cet appareil et données</h2>';
+  h+=setCard('Cet appareil',chk('saisieSeule','Mode saisie seule','Masque l’onglet Analyses ici. Réglage propre à cet appareil, jamais écrasé par un import.')+chk('reportDot','Point discret quand un état des lieux est prêt','Actif à partir de l’étape 2.'));
+  h+=setCard('Sauvegarde et autres appareils','<p class="muted small">Exporte sur un téléphone, importe sur l’autre : les saisies sont fusionnées, sans doublons.</p><button class="btn wide" data-act="export">Exporter</button><button class="btn2 wide" data-act="import">Importer et fusionner</button>');
+  return h+'<div class="card"><button class="btn2 wide danger" data-act="resetAll">Tout effacer</button><p class="muted small center">Mon suivi · version '+VERSION+'</p></div>';
+}
+function renderSettings(){
+  var p=setPage,b=p?byId(DB.blocks,p):null,h='';
+  if(!p)return setMenu();
+  if(p==='concentration')return setConc();
+  if(p==='blocs')return setBlocs();
+  if(p==='donnees')return setData();
+  if(p==='autres')return '<h2>✎ Autres champs</h2>'+setCard('Champs sans bloc','<p class="muted small">Ils se remplissent par le bouton +, puis « Champs perso ».</p>'+modChk(['perso'])+setFields(activeFields().filter(function(f){return !f.bloc;}),''));
+  if(!b)return setMenu();
+  if(b.t==='pill')return setPill(b);
+  if(b.t==='sleep')return '<h2>'+blkTitle(b)+'</h2>'+setCard('Sommeil',modChk(['sommeil'])+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p>')+'<button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">Masquer ce bloc</button>';
+  if(b.t==='meal')return '<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer</button>'+setCard('Repas',modChk(['repas','sensoriel'])+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+'<button class="btn2 wide" data-act="nav" data-v="foods">Mes aliments</button>')+setAssoc();
+  if(b.t==='prog')return '<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer</button>'+setCard('Programme tendons',modChk(['programme'])+'<button class="btn2 wide" data-act="nav" data-v="prog">Calendrier du programme</button><button class="btn2 wide" data-act="progReset">Recommencer le programme</button>');
+  if(b.t==='state')return '<h2>'+blkTitle(b)+'</h2><button class="btn2 wide" data-act="blkEdit" data-id="'+b.id+'">✎ Nom, icône, masquer</button>'+setCard('Éléments du bloc',modChk(['humeur','energie','stress','appetit','symptomes','evenements']));
+  return setMenu();
+}
+function setAssoc(){
+  var h='<div class="card"><h3>Associations alimentaires</h3><div class="tablewrap"><table class="as"><tr><th></th>'+CATS.map(function(c){return '<th>'+CATS_SHORT[c[0]]+'</th>';}).join('')+'</tr>';
   CATS.forEach(function(a){h+='<tr><th>'+CATS_SHORT[a[0]]+'</th>';CATS.forEach(function(b){var v=DB.assoc[a[0]][b[0]];
     h+='<td class="lv-'+v+'"><select data-assoc="'+a[0]+'|'+b[0]+'">'+LVN.map(function(l){return '<option value="'+l+'"'+(l===v?' selected':'')+'>'+LVL[l]+'</option>';}).join('')+'</select></td>';});h+='</tr>';});
-  h+='</table></div><p class="muted small">Symétrique : modifier une case modifie aussi sa jumelle. La note d’un repas reste invisible pendant la saisie.</p><button class="btn2 sm" data-act="assocReset">Rétablir le tableau d’origine</button></div>';
-  h+='<div class="card"><h3>Sauvegarde et autres appareils</h3><p class="muted small">Exporte sur un téléphone, importe sur l’autre : les saisies sont fusionnées, sans doublons.</p><button class="btn wide" data-act="export">Exporter</button><button class="btn2 wide" data-act="import">Importer et fusionner</button></div>';
-  h+='<div class="card"><button class="btn2 wide danger" data-act="resetAll">Tout effacer</button><p class="muted small center">Mon suivi · version '+VERSION+'</p></div>';
-  return h;
+  return h+'</table></div><p class="muted small">Symétrique : modifier une case modifie aussi sa jumelle. La note d’un repas reste invisible pendant la saisie.</p><button class="btn2 sm" data-act="assocReset">Rétablir le tableau d’origine</button></div>';
 }
 
 /* ---------- export / import / fusion ---------- */
@@ -1119,7 +1159,9 @@ var ACT={
     if(PT.w){var sec=Math.round((Date.now()-PT.w.t0)/1000);clearInterval(PT.w.iv);PT.w=null;$('pt-'+PT.act).value=mmss(sec);ptStore(PT.act,sec);btn.textContent='▶ Chrono';
       var j=-1;PTEST.forEach(function(m,x){if(m[0]===PT.act)j=x;});if(j<PTEST.length-1)ptActive(PTEST[j+1][0]);return;}
     var t0=Date.now();clk.textContent='0:00';PT.w={t0:t0,iv:setInterval(function(){clk.textContent=mmss((Date.now()-t0)/1000);},250)};btn.textContent='■ Stop';},
-  nav:function(el){view=el.getAttribute('data-v');if(view==='journal')curDay=today();render();window.scrollTo(0,0);},
+  setGo:function(el){setPage=el.getAttribute('data-p');render();window.scrollTo(0,0);},
+  setBack:function(){setPage=null;render();window.scrollTo(0,0);},
+  nav:function(el){view=el.getAttribute('data-v');if(view==='settings')setPage=null;if(view==='journal')curDay=today();render();window.scrollTo(0,0);},
   day:function(el){curDay=shiftDay(curDay,+el.getAttribute('data-n'));render();},
   today:function(){curDay=today();render();},
   habit:function(el){var id=el.getAttribute('data-id'),x=byId(DB.habits,id),day=el.getAttribute('data-day')==='today'?today():curDay;
@@ -1232,7 +1274,7 @@ var ACT={
     b.name=n;b.icon=ic||'▫';if($('bk-h'))b.hidden=$('bk-h').checked;save();F=null;closeModal(true);render();toast('Bloc enregistré');},
   blkDel:function(){var b=byId(DB.blocks,F.bid);if(!b||!b.custom)return;if(!confirm('Supprimer ce bloc ? Ses habitudes et champs passent dans « Habitudes ».'))return;
     DB.habits.forEach(function(h){if(h.bloc===b.id)h.bloc='habitudes';});DB.fields.forEach(function(f){if(f.bloc===b.id)f.bloc='habitudes';});
-    DB.blocks=DB.blocks.filter(function(x){return x.id!==b.id;});save();F=null;closeModal(true);render();},
+    DB.blocks=DB.blocks.filter(function(x){return x.id!==b.id;});save();F=null;setPage=null;closeModal(true);render();},
   cfTog:function(el){var id=el.getAttribute('data-id');cfSet(id,cfVal(id,curDay)===1?null:1);render();},
   fieldDel:function(el){if(!confirm('Retirer ce champ ? Son historique est conservé.'))return;var f=byId(DB.fields,el.getAttribute('data-id'));if(f)f.archived=true;save();render();},
   assocReset:function(){if(confirm('Rétablir le tableau d’origine ?')){DB.assoc=defaultAssoc();save();render();}},
