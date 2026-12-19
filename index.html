@@ -834,7 +834,7 @@ function blkForm(b){
   F={type:'block',bid:b?b.id:null};
   var ic=['🌱','🚿','🧼','💊','🏃','📚','🧠','🍎','💧','☕','😴','🧘','🛒','🐶','🏠','💼'];
   modal('<h3>'+(b?'Bloc':'Nouveau bloc')+'</h3><input type="text" id="bk-n" placeholder="Nom (ex. : Hygiène)" value="'+esc(b?b.name:'')+'">'+
-    (b&&b.t==='sleep'?'':'<div class="row"><span>Icône</span> <input type="text" id="bk-i" placeholder="—" class="num" maxlength="4" style="width:70px;text-align:center" value="'+esc(b?blkIcon(b):'')+'"></div><div id="bk-ics">'+ic.map(function(i){return '<button class="chip'+(b&&blkIcon(b)===i?' on':'')+'" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div>')+
+    (b&&b.t==='sleep'?'':'<input type="hidden" id="bk-i" value="'+esc(b?blkIcon(b):'')+'"><div id="bk-ics">'+ic.map(function(i){return '<button class="chip'+(b&&blkIcon(b)===i?' on':'')+'" data-act="blkIcon" data-i="'+i+'">'+i+'</button>';}).join('')+'</div><label class="ck"><input type="checkbox" id="bk-b"'+(b&&b.bare?' checked':'')+'>Ni icône ni nom sur la page principale</label>')+
     (b?'<label class="ck"><input type="checkbox" id="bk-h"'+(b.hidden?' checked':'')+'>Masquer ce bloc de la page principale</label>':'')+
     saveBtn('blkSave')+(b&&b.custom?'<button class="btn2 wide danger" data-act="blkDel">Supprimer ce bloc</button>':''));
 }
@@ -1056,7 +1056,7 @@ function setCard(t,inner){return '<div class="card"><h3>'+t+'</h3>'+inner+'</div
 function modChk(ids){return ids.map(function(k){var m=find(MODS,function(x){return x[0]===k;});return m?chk('modules.'+k,'Module « '+m[1]+' » actif'):'';}).join('');}
 function blkIcon(b){return b.icon==='▫'?'':(b.icon||'');}
 function blkTitle(b){var i=blkIcon(b)||(b.t==='sleep'?'🌙':'');return (i?esc(i)+' ':'')+esc(b.name);}
-function blkBi(b){var i=blkIcon(b);return '<i class="bi'+(i?'':' bt')+'" title="'+esc(b.name)+'">'+esc(i||b.name)+'</i>';}
+function blkBi(b){if(b.bare)return '';var i=blkIcon(b);return '<i class="bi'+(i?'':' bt')+'" title="'+esc(b.name)+'">'+esc(i||b.name)+'</i>';}
 function setItems(b){var hs=activeHabits().filter(function(x){return (x.bloc||'habitudes')===b.id;}),fl=activeFields().filter(function(f){return f.bloc===b.id;});return [hs,fl];}
 function setMenu(){
   var h='<h2>Réglages</h2><div class="card">',n=DB.blocks.length;
@@ -1301,7 +1301,7 @@ var ACT={
   blkSave:function(){var n=trim($('bk-n').value),ic=trim($('bk-i').value);if(!n){toast('Donne un nom');return;}
     var b=F&&F.bid?byId(DB.blocks,F.bid):null;
     if(!b){b={id:uid(),t:'pill',custom:1};DB.blocks.push(b);}
-    b.name=n;b.icon=ic;if($('bk-h'))b.hidden=$('bk-h').checked;save();F=null;closeModal(true);render();toast('Bloc enregistré');},
+    b.name=n;b.icon=ic;if($('bk-b'))b.bare=$('bk-b').checked;if($('bk-h'))b.hidden=$('bk-h').checked;save();F=null;closeModal(true);render();toast('Bloc enregistré');},
   blkDel:function(){var b=byId(DB.blocks,F.bid);if(!b||!b.custom)return;if(!confirm('Supprimer ce bloc ? Ses habitudes et champs passent dans « Habitudes ».'))return;
     DB.habits.forEach(function(h){if(h.bloc===b.id)h.bloc='habitudes';});DB.fields.forEach(function(f){if(f.bloc===b.id)f.bloc='habitudes';});
     DB.blocks=DB.blocks.filter(function(x){return x.id!==b.id;});save();F=null;setPage=null;closeModal(true);render();},
