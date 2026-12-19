@@ -855,13 +855,14 @@ function habSug(){
 function habForm(x,pre){
   F={type:'habit',id:x?x.id:null,mode:x?habitMode(x):'coche',icon:x&&x.icon||''};
   var modes=[['coche','✓ À cocher','Une simple coche, ex. : 20 pompes'],['minuterie','⏳ Minuterie','Cochée seulement quand le temps est écoulé'],['chrono','⏱ Chrono libre','Le temps monte, tu arrêtes quand tu veux'],['minimum','🧘 Minimum','Validée après un temps minimum, le chrono continue ; touche l’écran pour compter les pensées']];
-  modal('<h3>'+(x?'Habitude':'Nouvelle habitude')+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Sur la pastille : texte ou icône</p><div id="he-sug" class="habs"></div><p class="muted small">Comment la valider ?</p>'+
+  var hw=((x?(x.bloc||'habitudes'):(pre||'habitudes'))==='habitudes')?'habitude':'pastille';
+  modal('<h3>'+(x?(hw==='pastille'?'Pastille':'Habitude'):'Nouvelle '+hw)+'</h3><input type="text" id="he-n" placeholder="Nom (ex. : pompes)" value="'+esc(x?x.name:'')+'"><p class="muted small">Sur la pastille : texte ou icône</p><div id="he-sug" class="habs"></div><p class="muted small">Comment la valider ?</p>'+
     modes.map(function(m){return '<button class="big'+(F.mode===m[0]?' on':'')+'" data-act="habMode" data-m="'+m[0]+'">'+m[1]+'<br><small class="muted">'+m[2]+'</small></button>';}).join('')+
     '<div class="row" id="he-qtyrow" style="display:'+(F.mode==='coche'?'block':'none')+'"><span>Compteur ×</span> <input type="number" id="he-qty" class="num" min="1" placeholder="—" value="'+(x&&x.qty||'')+'"><br><small class="muted">Quantité par touche (ex. 10 pompes). Vide = simple coche.</small></div>'+
     '<div class="row"><span>Bloc</span> <select id="he-bl">'+DB.blocks.filter(function(b){return b.t==='pill';}).map(function(b){return '<option value="'+b.id+'"'+((x?(x.bloc||'habitudes'):(pre||'habitudes'))===b.id?' selected':'')+'>'+esc((b.icon||'')+' '+b.name)+'</option>';}).join('')+'</select></div>'+
     '<div class="row"><span>Défi</span> <select id="he-ch"><option value="0">Aucun</option>'+[[7,'1 semaine, sans trou'],[30,'1 mois, avec marge'],[365,'1 an, avec marge']].map(function(o){return '<option value="'+o[0]+'"'+(x&&x.ch&&x.ch.len===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select><br><small class="muted">Le défi commence aujourd’hui. Marge : un jour manqué toléré, jamais deux de suite.</small></div>'+
     '<div class="row" id="he-minrow" style="display:'+(F.mode==='minuterie'||F.mode==='minimum'?'block':'none')+'"><span>Durée</span> <input type="number" id="he-min" class="num" min="1" value="'+(x&&x.min||10)+'"> min</div>'+saveBtn('habSave')+
-    (x?'<button class="btn2 wide danger" data-act="habDel" data-id="'+x.id+'">Retirer cette habitude</button>':''));
+    (x?'<button class="btn2 wide danger" data-act="habDel" data-id="'+x.id+'">Retirer cette '+hw+'</button>':''));
   habSug();
 }
 function habitMode(h){return h&&h.mode?h.mode:'coche';}
@@ -1216,7 +1217,7 @@ var ACT={
     var qn=parseInt($('he-qty').value,10);x.qty=(F.mode==='coche'&&qn>0)?qn:null;
     var cl=parseInt($('he-ch').value,10)||0;
     if(!cl)x.ch=null;else if(!x.ch||x.ch.len!==cl)x.ch={start:today(),len:cl};
-    x.name=n;x.icon=F.icon||'';x.mode=F.mode;x.min=m;x.bloc=$('he-bl').value;save();F=null;closeModal(true);render();toast('Habitude enregistrée');},
+    x.name=n;x.icon=F.icon||'';x.mode=F.mode;x.min=m;x.bloc=$('he-bl').value;save();F=null;closeModal(true);render();toast('Enregistré');},
   quoteAdd:function(){var q=trim($('qt-n').value);if(!q)return;if(!DB.quotes)DB.quotes=[];if(DB.quotes.indexOf(q)<0)DB.quotes.push(q);save();render();},
   quoteDel:function(el){var i=+el.getAttribute('data-i');DB.quotes.splice(i,1);save();render();},
   entry:function(el){openEntry(el.getAttribute('data-id'));},
