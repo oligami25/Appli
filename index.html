@@ -240,7 +240,7 @@ table.as select{font-size:12px;padding:4px 3px;border:0;background:transparent;-
 <script>
 (function(){
 'use strict';
-var VERSION='4.0';
+var VERSION='4.1';
 var LS='suivi_v1', LSRUN='suivi_run';
 var CATS=[['leg','Légumes'],['fruit','Fruits'],['sucre','Sucres concentrés'],['pveg','Protéines végétales'],['pani','Protéines animales']];
 var CATS_SHORT={leg:'Lég.',fruit:'Fruits',sucre:'Sucres',pveg:'P. vég.',pani:'P. anim.'};
@@ -285,7 +285,7 @@ var BLK_DEF=[{id:'sommeil',name:'Sommeil',t:'sleep',bare:true},{id:'habitudes',n
 function blkCopy(){return BLK_DEF.map(function(b){var o={};for(var k in b)o[k]=b[k];return o;});}
 function defaultDB(){
   var m={};MODS.forEach(function(x){m[x[0]]=x[0]!=='perso';});
-  return {v:1,entries:[],foods:[],habits:[],fields:[],blocks:blkCopy(),deleted:{},assoc:defaultAssoc(),
+  return {v:1,entries:[],foods:[],habits:[],fields:[],symGroups:[],blocks:blkCopy(),deleted:{},assoc:defaultAssoc(),
     quotes:['Ce qui est flexible est appréciable, et ce qui est appréciable est durable.'],
     settings:{modules:m,showStatus:false,reportDot:true,saisieSeule:false,sleepCycle:'0',streakWarn:true,streakMark:true,showQuotes:true,
       focus:{cancelOnLeave:false,cancelOnTouch:false,signal:'vibration',garden:true,keepFailed:false,wake:true,intervalOn:true,intervalMin:'30'}}};
@@ -576,7 +576,36 @@ function lastScale(k){
 }
 function topTags(){
   var c={},o=[];DB.entries.forEach(function(e){if(e.type==='symptom'&&e.tags)e.tags.forEach(function(t){c[t]=(c[t]||0)+1;});});
-  for(var k in c)o.push([k,c[k]]);o.sort(function(a,b){return b[1]-a[1];});return o.slice(0,6).map(function(x){return x[0];});
+  for(var k in c)if(!grouped(k))o.push([k,c[k]]);o.sort(function(a,b){return b[1]-a[1];});return o.slice(0,6).map(function(x){return x[0];});
+}
+/* groupes de symptômes : {id,name,items:[{tag,label}]} ; l'historique garde le nom complet (tag) */
+function grouped(t){return DB.symGroups.some(function(g){return g.items.some(function(i){return i.tag===t;});});}
+function tagToday(t){return DB.entries.filter(function(e){return e.type==='symptom'&&e.tags&&e.tags.indexOf(t)>=0&&dayKey(e.t)===curDay;});}
+function sgCount(g){return g.items.filter(function(i){return tagToday(i.tag).length;}).length;}
+function sgShort(name,tag){var st=noAcc(name).replace(/s$/,''),m=noAcc(tag);if(st&&m.indexOf(st)===0){var r=trim(tag.slice(st.length).replace(/^s?\s*[:\-]?\s*/i,''));if(r)return r;}return tag;}
+function sgHas(g,label){return find(g.items,function(i){return norm(i.label)===norm(label);});}
+function sgOpen(id){
+  var g=byId(DB.symGroups,id);if(!g)return;F={type:'sg',id:id};
+  var h='<h3>⚡ '+esc(g.name)+'</h3><div>'+g.items.map(function(i){return '<button class="chip'+(tagToday(i.tag).length?' on':'')+'" data-act="sgTog" data-v="'+esc(i.tag)+'">'+esc(i.label)+'</button>';}).join('')+'</div>';
+  if(!g.items.length)h+='<p class="muted small">Groupe vide : ajoute un premier élément.</p>';
+  h+='<div class="row"><input type="text" id="sg-in" autocomplete="off" placeholder="Nouvel élément (ex. : bras)"> <button class="btn sm" data-act="sgAdd">Ajouter</button></div><button class="btn2 wide" data-act="sgEdit" data-id="'+id+'">Modifier le groupe</button>';
+  modal(h);
+}
+function sgForm(id){
+  var g=id?byId(DB.symGroups,id):null;F={type:'sg',id:id||null};
+  var h='<h3>'+(g?'Groupe':'Nouveau groupe')+'</h3><div class="row"><input type="text" id="sg-n" autocomplete="off" placeholder="Nom (ex. : Grattage)" value="'+esc(g?g.name:'')+'"> <button class="btn sm" data-act="sgName">OK</button></div>';
+  if(g){
+    h+='<h4>Éléments</h4>'+g.items.map(function(i,k){return '<div class="kv"><span>'+esc(i.label)+'</span><button class="rm" data-act="sgOut" data-i="'+k+'">✕</button></div>';}).join('')+'<div class="row"><input type="text" id="sg-in" autocomplete="off" placeholder="Nouvel élément (ex. : bras)"> <button class="btn sm" data-act="sgAdd">Ajouter</button></div>';
+    var k=tagsOf('symptom').filter(function(t){return !grouped(t);});
+    if(k.length)h+='<p class="muted small">Ranger un symptôme existant dans ce groupe :</p>'+k.map(function(t){return '<button class="chip" data-act="sgTake" data-v="'+esc(t)+'">'+esc(t)+'</button>';}).join('');
+    h+='<button class="btn2 wide danger" data-act="sgDel">Supprimer le groupe</button><p class="muted small">Retirer un élément ou le groupe conserve l’historique.</p>';
+  }
+  modal(h);
+}
+function sgAdd(){
+  var g=byId(DB.symGroups,F.id),el=$('sg-in'),v=trim(el&&el.value);if(!g||!v)return;
+  if(!sgHas(g,v))g.items.push({tag:g.name+' : '+v,label:v});save();
+  var edit=!!$('sg-n');render();if(edit)sgForm(g.id);else sgOpen(g.id);
 }
 function stateBlock(){
   var st=SCALES.filter(function(s){return mod(s[0]);}),sy=mod('symptomes'),ev=mod('evenements');
@@ -590,7 +619,8 @@ function stateBlock(){
     });h+='</div>';}
   if(sy||ev){
     h+='<div class="chips">';
-    if(sy)topTags().slice(0,innerHeight>=700?5:3).forEach(function(t){
+    if(sy)DB.symGroups.forEach(function(g){var c=sgCount(g);h+='<button class="chip'+(c?' on':'')+'" data-act="sgOpen" data-id="'+g.id+'">'+esc(g.name)+(c?' ×'+c:'')+'</button>';});
+    if(sy)topTags().slice(0,Math.max(0,(innerHeight>=700?5:3)-DB.symGroups.length)).forEach(function(t){
       var n=DB.entries.filter(function(e){return e.type==='symptom'&&e.tags&&e.tags.indexOf(t)>=0&&dayKey(e.t)===curDay;}).length;
       h+='<button class="chip'+(n?' on':'')+'" data-act="symQ" data-v="'+esc(t)+'">'+esc(t)+(n?' ×'+n:'')+'</button>';
     });
@@ -661,7 +691,7 @@ function openForm(f){
     modal('<h3>🙂 État</h3>'+timeRow()+'<p class="muted small">Ne touche que ce que tu veux noter.</p>'+h+noteRow()+saveBtn('saveState'));
   }else if(f==='symptom'||f==='event'){
     F.tags=[];
-    modal('<h3>'+(f==='symptom'?'⚡ Symptôme':'📌 Événement')+'</h3>'+timeRow()+'<div id="tg-sel" class="sel"></div><div class="row"><input type="text" id="tg-in" autocomplete="off" placeholder="'+(f==='symptom'?'Ex. : maux de tête':'Ex. : dispute, écran tard')+'"> <button class="btn sm" data-act="tgAdd">Ajouter</button></div><div id="tg-known"></div>'+(f==='symptom'?scaleHtml('intensity','Intensité',1,10):'')+noteRow()+saveBtn('saveTags'));
+    modal('<h3>'+(f==='symptom'?'⚡ Symptôme':'📌 Événement')+'</h3>'+timeRow()+'<div id="tg-sel" class="sel"></div><div class="row"><input type="text" id="tg-in" autocomplete="off" placeholder="'+(f==='symptom'?'Ex. : maux de tête':'Ex. : dispute, écran tard')+'"> <button class="btn sm" data-act="tgAdd">Ajouter</button></div><div id="tg-known"></div>'+(f==='symptom'?scaleHtml('intensity','Intensité',1,10):'')+noteRow()+saveBtn('saveTags')+(f==='symptom'?'<button class="btn2 wide" data-act="sgNew">+ Nouveau groupe</button>':''));
     renderTags();
   }else if(f==='meal'){
     F.mode='cuit';F.items=[];renderMeal();
@@ -1123,7 +1153,7 @@ function renderSettings(){
   if(b.t==='sleep')return blkHead(b)+setCard('Sommeil',modChk(['sommeil'])+selSet('sleepCycle','Cycle',[['0','Automatique']].concat([70,75,80,85,90,95,100,105,110,115,120].map(function(x){return [''+x,x+' min'];})))+'<p class="muted small">En automatique, l’appli teste les durées de 70 à 120 min au fil de tes nuits et retient la plus régulière (90 min en attendant).</p>');
   if(b.t==='meal')return blkHead(b)+setCard('Repas',modChk(['repas','sensoriel'])+chk('showStatus','Pastilles entrant / élu / sortant pendant la saisie','Masquées par défaut pour ne pas influencer l’odorat.')+'<button class="btn2 wide" data-act="nav" data-v="foods">Mes aliments</button>')+setAssoc();
   if(b.t==='prog')return blkHead(b)+setCard('Programme tendons',modChk(['programme'])+'<button class="btn2 wide" data-act="nav" data-v="prog">Calendrier du programme</button><button class="btn2 wide" data-act="progReset">Recommencer le programme</button>');
-  if(b.t==='state')return blkHead(b)+setCard('Éléments du bloc',modChk(['humeur','energie','stress','appetit','symptomes','evenements']));
+  if(b.t==='state')return blkHead(b)+setCard('Éléments du bloc',modChk(['humeur','energie','stress','appetit','symptomes','evenements']))+setCard('Groupes de symptômes',DB.symGroups.map(function(g){return '<div class="kv" data-act="sgEdit" data-id="'+g.id+'"><span>'+esc(g.name)+' <small class="muted">'+g.items.length+'</small></span><b class="muted">›</b></div>';}).join('')+'<button class="btn2 wide" data-act="sgNew">+ Nouveau groupe</button>');
   return setMenu();
 }
 function setAssoc(){
@@ -1158,6 +1188,9 @@ function mergeDB(inc){
   (inc.blocks||[]).forEach(function(b){if(!find(DB.blocks,function(x){return x.id===b.id;}))DB.blocks.push(b);});
   (inc.quotes||[]).forEach(function(q){if(!DB.quotes)DB.quotes=[];if(DB.quotes.indexOf(q)<0)DB.quotes.push(q);});
   var cmap=mergeList(DB.fields,inc.fields,function(f){return norm(f.name)+'|'+f.kind;},function(){},false);
+  (inc.symGroups||[]).forEach(function(g){if(del[g.id])return;var x=byId(DB.symGroups,g.id)||find(DB.symGroups,function(y){return norm(y.name)===norm(g.name);});
+    if(!x){DB.symGroups.push(g);return;}g.items.forEach(function(i){if(!sgHas(x,i.label))x.items.push(i);});});
+  DB.symGroups=DB.symGroups.filter(function(g){return !del[g.id];});
   function M(m,id){return m[id]||id;}
   var have={};DB.entries.forEach(function(e){have[e.id]=1;});
   (inc.entries||[]).forEach(function(e){
@@ -1259,6 +1292,19 @@ var ACT={
   dayList:function(){var h='<h3>📋 Saisies du jour</h3>';dayList().forEach(function(e){h+='<div class="entry'+(e.type==='focus'&&!e.ok?' faint':'')+'" data-act="entry" data-id="'+e.id+'"><span class="tm">'+hm(e.t)+'</span><span class="ic">'+icon(e)+'</span>'+summary(e)+'</div>';});modal(h);emoWrap($('sheet'));},
   mealQ:function(el){var m=el.getAttribute('data-m');openForm('meal');if(m==='sens'){startSens();return;}F.mode=m;renderMeal();},
   symQ:function(el){addEntry({type:'symptom',t:nowT(),tags:[el.getAttribute('data-v')],intensity:null,note:'',quick:1});render();toast('Noté');},
+  sgOpen:function(el){sgOpen(el.getAttribute('data-id'));},
+  sgNew:function(){sgForm(null);},
+  sgEdit:function(el){sgForm(el.getAttribute('data-id'));},
+  sgAdd:function(){sgAdd();},
+  sgName:function(){var n=trim($('sg-n').value);if(!n){toast('Donne un nom');return;}
+    var g=F.id&&byId(DB.symGroups,F.id);if(!g){g={id:uid(),name:n,items:[]};DB.symGroups.push(g);}g.name=n;save();render();sgForm(g.id);},
+  sgTake:function(el){var g=byId(DB.symGroups,F.id),t=el.getAttribute('data-v');g.items.push({tag:t,label:sgShort(g.name,t)});save();render();sgForm(g.id);},
+  sgOut:function(el){var g=byId(DB.symGroups,F.id);g.items.splice(+el.getAttribute('data-i'),1);save();render();sgForm(g.id);},
+  sgDel:function(){if(!confirm('Supprimer ce groupe ? L’historique est conservé.'))return;DB.deleted[F.id]=1;DB.symGroups=DB.symGroups.filter(function(g){return g.id!==F.id;});save();closeModal(true);render();},
+  sgTog:function(el){var t=el.getAttribute('data-v'),l=tagToday(t);
+    if(l.length)l.forEach(function(e){if(e.tags.length===1&&!e.note)delEntry(e.id);else{e.tags.splice(e.tags.indexOf(t),1);save();}});
+    else addEntry({type:'symptom',t:nowT(),tags:[t],intensity:null,note:'',quick:1});
+    var id=F.id;render();sgOpen(id);},
   tgAdd:function(){tgAdd();},
   tgToggle:function(el){var v=el.getAttribute('data-v'),i=F.tags.indexOf(v);if(i<0)F.tags.push(v);else F.tags.splice(i,1);renderTags();},
   saveTags:function(){var p=trim($('tg-in').value);if(p&&F.tags.indexOf(p)<0)F.tags.push(p);
@@ -1377,6 +1423,7 @@ document.addEventListener('keydown',function(e){
   if(e.keyCode!==13||!e.target)return;
   if(e.target.id==='pk-in'){e.preventDefault();pkNew();}
   else if(e.target.id==='tg-in'){e.preventDefault();tgAdd();}
+  else if(e.target.id==='sg-in'){e.preventDefault();sgAdd();}
 },false);
 function lpStart(e){var el=e.target;while(el&&el!==document&&!(el.getAttribute&&el.getAttribute('data-lp')))el=el.parentNode;
   if(!el||el===document)return;LP.sup=false;lpCancel();LP.timer=setTimeout(function(){LP.timer=null;LP.fired=Date.now();if(el.getAttribute('data-lp')==='lum'){LP.sup=true;ACT.lumSwitch(el);}else ACT.habMinus(el);},550);}
